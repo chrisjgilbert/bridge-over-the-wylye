@@ -1,13 +1,13 @@
 # The Bridge Over the River Wylye
 
-[Watch the live board](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site)
+[Watch the live board](https://bridgeoverthewylye.com)
 
 A read-only, illustrated train board for Sherrington Viaduct in Wiltshire.
 Two railway tickets count down to the next passenger service from Warminster
 and Salisbury. The little steam train is decorative and travels both ways between services. The modern trains
 appear near the predicted crossing time. Reduced motion follows the device setting.
 
-![Sherrington Viaduct in spring, with a blue tit, lambs and ducklings](public/scenes/spring.webp)
+![A blue tit in the bluebells and a shaggy brown dog on the woodland path under Sherrington Viaduct](public/scenes/spring.webp)
 
 ## The river through the year
 
@@ -17,10 +17,10 @@ to return to the automatic scene.
 
 | Season | Fair | Rain | Another view |
 | --- | --- | --- | --- |
-| Spring | [Bluebells](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=spring) | [Ducklings](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=spring-rain) | [Mist](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=spring-mist) |
-| Summer | [Kingfisher](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=summer) | [Wet meadow](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=summer-rain) | [Storm](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=summer-storm) |
-| Autumn | [Fox and heron](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=autumn) | [October rain](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=autumn-rain) | [Overcast](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=autumn-cloud) |
-| Winter | [Robin](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=winter) | [Otter](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=winter-rain) | [Snow](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=winter-snow) |
+| Spring | [Bluebells](https://bridgeoverthewylye.com/?scene=spring) | [Ducklings](https://bridgeoverthewylye.com/?scene=spring-rain) | [Mist](https://bridgeoverthewylye.com/?scene=spring-mist) |
+| Summer | [Kingfisher](https://bridgeoverthewylye.com/?scene=summer) | [Summer rain](https://bridgeoverthewylye.com/?scene=summer-rain) | [Storm](https://bridgeoverthewylye.com/?scene=summer-storm) |
+| Autumn | [Red squirrel](https://bridgeoverthewylye.com/?scene=autumn) | [October rain](https://bridgeoverthewylye.com/?scene=autumn-rain) | [Overcast](https://bridgeoverthewylye.com/?scene=autumn-cloud) |
+| Winter | [Robin](https://bridgeoverthewylye.com/?scene=winter) | [Woodland path](https://bridgeoverthewylye.com/?scene=winter-rain) | [Snow](https://bridgeoverthewylye.com/?scene=winter-snow) |
 
 Seasons change in March, June, September and December on London time.
 The server checks [Open-Meteo](https://open-meteo.com/) for the weather code
@@ -32,9 +32,11 @@ illustrations, changing light and animated effects. Art is interpretive. There
 is no camera or weather sensor at the bridge. If reports are unavailable for
 an hour, the seasonal illustration stays on screen without a weather claim.
 
-The viaduct draws on [Network Rail's photographs](https://sacuksprodnrdigital0001.blob.core.windows.net/westbury-toolkit/Westbury%20winter%20drop-in%20slideshow.pdf#page=4)
-and the [restoration project](https://www.alltask.co.uk/wp-content/uploads/2025/03/case-study-sherrington-viaduct.pdf).
-The landscape, wildlife and viewpoint are original interpretations of the Wylye valley.
+The paintings are based on the woodland walk at Sherrington. The narrow stream
+runs to the left of the path, which passes beneath the right-hand span. Look
+for the cream panels, green steel girders and the little brown dog. The view
+has been widened and the deck drawn level to let the trains cross the screen.
+Only the finished illustrations are distributed with this project.
 
 ## Run the open-source edition
 

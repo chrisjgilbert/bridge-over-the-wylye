@@ -1,8 +1,9 @@
+import {stream} from "../lib/motion";
 import type {Landscape} from "../lib/landscape";
 
 // The illustrations share a 1983 x 793 drawing space. Keep effects in that space,
 // so small wind-driven details and ripples stay attached to the river on resize.
-export function atmosphere(g:CanvasRenderingContext2D){
+export function atmosphere(g:CanvasRenderingContext2D, ducks=false){
   const cycle=(x:number,m:number)=>((x%m)+m)%m;
   const tau=Math.PI*2;
   const drops=Array.from({length:430},()=>({
@@ -10,10 +11,14 @@ export function atmosphere(g:CanvasRenderingContext2D){
     phase:Math.random()*tau
   }));
   const ripples=Array.from({length:82},()=>{
-    const d=Math.random();
-    return {x:955+d*320+(Math.random()-.5)*(100+d*365),y:590+d*168,p:Math.random()*tau};
+    const water=stream(Math.random());
+    return {x:water.x+(Math.random()-.5)*1.48*water.half,y:water.y,p:Math.random()*tau};
   });
 
+  // Keep the reflected light and splashes off the family of ducks in spring.
+  function besideDucks(x:number,y:number){
+    return ducks && x>430 && x<639 && y>608 && y<683;
+  }
   // Small distant silhouettes. The wrist leads the wingtip on each downstroke,
   // with short glides and offsets between the birds.
   function flock(time:number,night:boolean){
@@ -27,7 +32,7 @@ export function atmosphere(g:CanvasRenderingContext2D){
       const offset=pass*155-55-behind;
       if(offset< -30||offset>2013)continue;
       const x=returning?1983-offset:offset;
-      const y=303-54*Math.sin(offset*.00175)+Math.cos(pass*.9+i)*9+Math.sin(i*4)*i*8;
+      const y=290-42*Math.sin(offset*.00175)+Math.cos(pass*.9+i)*9+Math.sin(i*4)*i*8;
       const phase=pass*16+i*2.32;
       const beat=Math.max(0,Math.min(1,1.1+Math.sin(pass*2.3-i*.56)*1.85));
       const wrist=beat*Math.sin(phase)*6-4;
@@ -36,7 +41,7 @@ export function atmosphere(g:CanvasRenderingContext2D){
       g.save();
       g.translate(x,y+1.4*Math.sin(phase)*beat);g.scale(angle*size,size);
       g.rotate(.07*Math.sin(pass*2.3+i)+.06*beat*Math.sin(phase-.67));
-      g.globalAlpha=.87-i*.065;
+      g.globalAlpha=(.87-i*.065)*Math.min(1,Math.max(0,(Math.min(x,1983-x)-350)/185));
       for(const side of [-1,1]){
         g.fillStyle=side===1?colour:"#435266";
         const u=side*5;
@@ -56,10 +61,10 @@ export function atmosphere(g:CanvasRenderingContext2D){
   function rushes(view:Landscape,time:number){
     const green=view.season==="spring"||view.season==="summer";
     const wind=view.sky==="storm"?2.4:1;
-    for(const [baseX,baseY,sign] of [[832,796,-1],[1628,803,1],[882,808,-1]]){
+    for(const [baseX,baseY,sign] of [[551,804,-1],[859,812,1],[747,816,-1]]){
       for(let i=0;i<13;i++){
         const root=baseX+i*4;
-        const length=56+42*Math.sin(i*3.6+root*.17);
+        const length=45+33*Math.sin(i*3.6+root*.17);
         const x=root+sign*(21+21*Math.sin(i*1.83))+wind*length*.1*Math.sin(time*1.8+root*.016);
         const y=baseY-length;
         g.fillStyle=green?(i%2?"#455b398f":"#a9b758bb"):(i%2?"#79583fc4":"#e7b873bb");
@@ -109,10 +114,56 @@ export function atmosphere(g:CanvasRenderingContext2D){
       g.beginPath();g.moveTo(left,top);g.lineTo(left-slope*length,top+length);g.stroke();
     }
     for(const {x,y,p} of ripples.slice(0,26)){
+      if(besideDucks(x,y))continue;
       const age=cycle(time*.86+p,1);
       g.lineWidth=1.35*(1-age);
       g.strokeStyle="rgba(237,248,255,"+.7*(1-age)+")";
       g.beginPath();g.ellipse(x,y,1+age*22,.35+age*5,0,0,tau);g.stroke();
+    }
+  }
+  // A brimstone pauses among the bluebells, then flutters along the near bank.
+  function brimstone(time:number){
+    const phase=tau*cycle(time,19)/19;
+    const lift=(1-Math.cos(phase))*.5;
+    const x=830+134*Math.sin(phase)+24*lift*Math.sin(phase*6);
+    const y=674-lift*(114+28*Math.sin(phase*4)+7*Math.cos(phase*19));
+    const spread=.12+(.33+lift*.4)*(.5+.5*Math.cos(phase*79));
+    g.save();
+    g.translate(x,y);g.rotate(.36*Math.cos(phase)+.25*Math.sin(phase*3));
+    for(const side of [-1,1]){
+      g.save();
+      g.scale(side*spread,1);
+      g.beginPath();g.moveTo(0,2);g.quadraticCurveTo(3,-9,22,-13);
+      g.quadraticCurveTo(17,-4,18,1);g.lineTo(13,3);
+      g.quadraticCurveTo(17,9,10,14);g.quadraticCurveTo(2,13,0,2);
+      g.fillStyle=side===1?"#ffea64":"#fff6ac";g.fill();
+      g.lineWidth=.95;g.strokeStyle="#746330";g.stroke();
+      g.fillStyle="#c47028";g.beginPath();g.arc(11,-3,1.45,0,tau);g.fill();
+      g.restore();
+    }
+    g.lineWidth=2;g.strokeStyle="#554028";
+    g.beginPath();g.moveTo(0,-5);g.lineTo(0,8);g.stroke();
+    g.restore();
+  }
+  // Raindrops collect at the lower girder, then fall into the same channel
+  // used by the headlamp and river ripples.
+  function drips(time:number){
+    for(const [depth,offset] of [[.18,0],[.40,.47],[.57,.82]]){
+      const {x,y}=stream(depth);
+      if(besideDucks(x,y))continue;
+      const age=cycle(time+offset,2.7);
+      const t=Math.min(1,age/.49);
+      const height=485+(y-485)*t*t;
+      if(t<1){
+        g.fillStyle="#e6f6fcda";
+        g.beginPath();g.ellipse(x,height,1.6,2+3*t,0,0,tau);g.fill();
+      }else{
+        const ring=(age-.49)/1.6;
+        if(ring>=1)continue;
+        g.strokeStyle="rgba(240,250,255,"+(.85*(1-ring))+")";
+        g.lineWidth=1.7-ring;
+        g.beginPath();g.ellipse(x,y,2+ring*34,1+ring*6,0,0,tau);g.stroke();
+      }
     }
   }
   function mist(time:number){
@@ -131,14 +182,18 @@ export function atmosphere(g:CanvasRenderingContext2D){
     const {season,sky}=view;
     g.save();
     for(const {x,y,p} of ripples){
+      if(besideDucks(x,y))continue;
       const v=Math.sin(time*1.5+p);
       g.fillStyle="rgba(255,245,199,"+(.22+.19*v)+")";
-      g.fillRect(x+v*15,y,10+7*v,1.7);
+      g.fillRect(x+v*5-4,y,8+5*v,1.6);
     }
     if(!still && sky!=="storm" && sky!=="rain" && sky!=="mist") flock(time,view.night);
-    rushes(view,time);
+    if(sky!=="snow")rushes(view,time);
     if(sky==="mist")mist(time);
-    if(sky==="rain"||sky==="storm")rain(time,sky==="storm");
+    if(sky==="rain"||sky==="storm"){
+      rain(time,sky==="storm");
+      if(!still)drips(time);
+    }
     if(sky==="snow"){
       for(const {x,y,r,phase} of drops){
         const px=cycle(x+time*r*4+11*Math.sin(time*.76+phase),1983);
@@ -149,6 +204,7 @@ export function atmosphere(g:CanvasRenderingContext2D){
     }
     if((sky==="clear"||sky==="cloud")&&!still){
       if(season==="spring"||season==="autumn")drift(view,time);
+      if(!view.night && sky==="clear" && (season==="spring"||season==="summer"))brimstone(time);
       if(season==="summer"){
         for(const {x,y,r,phase} of drops.slice(0,34)){
           const px=x+Math.cos(time*.67+phase)*32, py=526+y*.29+Math.sin(time*1.83+phase)*12;
