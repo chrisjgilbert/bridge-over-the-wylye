@@ -25,6 +25,7 @@ to return to the automatic scene.
 Seasons change in March, June, September and December on London time.
 The server checks [Open-Meteo](https://open-meteo.com/) for the weather code
 and day or night at the viaduct, normally every 15 minutes while the page is in use.
+If unavailable, the current hourly forecast from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) provides the scene. The footer credits the active provider.
 These are [modelled conditions](https://open-meteo.com/en/docs), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The site maps them to
 illustrations, changing light and animated effects. Art is interpretive. There

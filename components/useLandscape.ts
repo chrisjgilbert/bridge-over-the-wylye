@@ -20,11 +20,11 @@ export function useLandscape(){
       if(busy || Date.now()<next)return;
       busy=true;
       try{
-        const res=await fetch("/api/weather",{signal:AbortSignal.timeout(6500)});
+        const res=await fetch("/api/weather",{signal:AbortSignal.timeout(10500)});
         if(res.ok)weather=(await res.json() as {weather:Weather|null}).weather;
       }catch{/* Keep a recent report until it expires. */}
       busy=false;
-      next=Date.now()+(weather?15:5)*60000;
+      next=weather && weather.at+3600000>Date.now() ? Math.min(weather.at+3600000,Date.now()+15*60000) : Date.now()+5*60000;
       paint();
     }
     void check();

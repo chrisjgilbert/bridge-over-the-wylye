@@ -125,7 +125,7 @@ export default function Page(){
         <div className="credits">
           <span>Data © Network Rail and Rail Delivery Group</span>
           {view?.preview ? <span className="preview">{view.season} · {labels[view.sky]} illustration · <a href="/">Back to local weather</a></span> :
-            view?.report ? <span>Weather · {labels[view.sky]} via <a href="https://open-meteo.com/">Open-Meteo</a></span> : null}
+            view?.report ? <span>Weather · {labels[view.sky]} via <a href={view.report==="MET Norway"?"https://api.met.no/":"https://open-meteo.com/"}>{view.report}</a></span> : null}
           <a href="https://github.com/chrisjgilbert/bridge-over-the-wylye">Open source (MIT)</a>
         </div>
       </footer>

@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
-import {localSeason,automaticScene,previewScene,illustration,skyFor,reportFrom,seasons,skies} from "../lib/landscape.ts";
+import {norwegianForecast,localSeason,automaticScene,previewScene,illustration,skyFor,reportFrom,seasons,skies} from "../lib/landscape.ts";
 const now=Date.parse("2026-12-27T15:00:00Z");
 
 test("Sherrington changes season at midnight in London, including BST",()=>{
@@ -23,10 +23,10 @@ test("Observe the WMO distinction between cloud, fog, rain, snow and thunder",()
 test("Only accept recent reports and revert to the seasonal view on expiry",()=>{
   const current={time:now/1000,weather_code:71,is_day:0};
   const report=reportFrom({current},now);
-  assert.deepEqual(report,{sky:"snow",night:true,at:now});
+  assert.deepEqual(report,{sky:"snow",night:true,at:now,provider:"Open-Meteo"});
   assert.equal(illustration(automaticScene(now,report)),"snow");
   assert.equal(illustration(automaticScene(now+3600000,report)),"frost");
-  assert.equal(automaticScene(now+3600000,report).report,false);
+  assert.equal(automaticScene(now+3600000,report).report,null);
   for(const t of [now+3600000,now-3600000])assert.equal(reportFrom({current},t),null);
   assert.equal(reportFrom({},now),null);
   assert.equal(reportFrom({current:{...current,is_day:null}},now),null);
@@ -37,7 +37,7 @@ test("Preview links are limited to valid artwork and all season and weather comb
     for(const sky of skies){
       const v=previewScene(season+"-"+sky);
       assert.equal(v.preview,true);
-      assert.equal(v.report,false);
+      assert.equal(v.report,null);
       const picture=illustration(v);
       art.add(picture);
       assert.ok(existsSync(new URL("../public/scenes/"+picture+".webp",import.meta.url)));
@@ -46,4 +46,13 @@ test("Preview links are limited to valid artwork and all season and weather comb
   }
   assert.equal(art.size,9);
   for(const invalid of ["../","winter-tornado","spring-rain-snow",null,""])assert.equal(previewScene(invalid),null);
+});
+
+test("MET Norway selects the current hour, without accidentally showing tomorrow's weather",()=>{
+  const row=(at,code)=>({time:new Date(at).toISOString(),data:{next_1_hours:{summary:{symbol_code:code}}}});
+  const data={properties:{timeseries:[row(now-3600000,"fog"),row(now,"lightrainshowers_day"),row(now+3600000,"clearsky_night")]}};
+  assert.deepEqual(norwegianForecast(data,now+15000),{sky:"rain",night:false,at:now,provider:"MET Norway"});
+  assert.equal(norwegianForecast(data,now+3600000).night,true);
+  assert.equal(norwegianForecast(data,now+7200000),null);
+  assert.equal(norwegianForecast({},now),null);
 });
