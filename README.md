@@ -4,10 +4,36 @@
 
 A read-only, illustrated train board for Sherrington Viaduct in Wiltshire.
 Two railway tickets count down to the next passenger service from Warminster
-and Salisbury. The steam train is part of the winter scene. The modern trains
+and Salisbury. The steam train is part of the illustration. The modern trains
 appear near the predicted crossing time. Reduced motion follows the device setting.
 
-![An illustrated view of the snowy Wylye valley at sunset](public/valley.png)
+![Sherrington Viaduct in spring, with a blue tit, lambs and ducklings](public/scenes/spring.webp)
+
+## The river through the year
+
+Try the nine paintings below. These links change the illustration only. The clock
+and both train tickets continue to follow the railway feed. Use the footer link
+to return to the automatic scene.
+
+| Season | Fair | Rain | Another view |
+| --- | --- | --- | --- |
+| Spring | [Bluebells](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=spring) | [Ducklings](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=spring-rain) | [Mist](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=spring-mist) |
+| Summer | [Kingfisher](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=summer) | [Wet meadow](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=summer-rain) | [Storm](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=summer-storm) |
+| Autumn | [Fox and heron](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=autumn) | [October rain](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=autumn-rain) | [Overcast](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=autumn-cloud) |
+| Winter | [Robin](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=winter) | [Otter](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=winter-rain) | [Snow](https://the-bridge-over-the-river-wylye.gentleyarrow4.chatgpt.site/?scene=winter-snow) |
+
+Seasons change in March, June, September and December on London time.
+The server checks [Open-Meteo](https://open-meteo.com/) for the weather code
+and day or night at the viaduct, normally every 15 minutes while the page is in use.
+These are [modelled conditions](https://open-meteo.com/en/docs), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The site maps them to
+illustrations, changing light and animated effects. Art is interpretive. There
+is no camera or weather sensor at the bridge. If reports are unavailable for
+an hour, the seasonal illustration stays on screen without a weather claim.
+
+The viaduct draws on [Network Rail's photographs](https://sacuksprodnrdigital0001.blob.core.windows.net/westbury-toolkit/Westbury%20winter%20drop-in%20slideshow.pdf#page=4)
+and the [restoration project](https://www.alltask.co.uk/wp-content/uploads/2025/03/case-study-sherrington-viaduct.pdf).
+The landscape, wildlife and viewpoint are original interpretations of the Wylye valley.
 
 ## Run the open-source edition
 
@@ -49,12 +75,13 @@ Publishing on GitHub does not deploy anything to the hosted site.
 
 ## Files and reuse
 
-`components/Scene.tsx` draws the snowfall, lights, water and steam.
+`components/Scene.tsx` draws the train lights and steam.
+`components/Atmosphere.ts` animates the seasons, weather and water.
 `components/Trains.tsx` contains the SVG rolling stock.
 `app/page.tsx` and `app/globals.css` lay out the tickets and countdowns.
 
 Original project code is released under the [MIT licence](LICENSE). The
-AI-generated landscape is included for reuse with the project. DM Sans and
+AI-generated landscapes are included for reuse with the project. DM Sans and
 Fraunces have their own SIL Open Font Licences in `public/`. Dependencies,
 operator marks and rail data are subject to their respective terms.
 Trainiac uses data from Network Rail Infrastructure Limited and Rail Delivery

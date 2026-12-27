@@ -2,6 +2,8 @@
 import {useEffect, useState, useMemo} from "react";
 import {Clock3, MapPin, MoveLeft, MoveRight, Radio, TrainFront} from "lucide-react";
 import {directions,example,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
+import {useLandscape} from "../components/useLandscape";
+import {labels} from "../lib/landscape";
 import {Scene} from "../components/Scene";
 import {Railcar} from "../components/Trains";
 
@@ -54,6 +56,7 @@ function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;l
 }
 
 export default function Page(){
+  const view=useLandscape();
   const [now,setNow]=useState(0);
   const [data,setData]=useState<Board|null>(null);
   const [start,setStart]=useState(0);
@@ -99,7 +102,7 @@ export default function Page(){
   const mode=demo?"Demo timetable":loading?"Checking times":!current?"Rail feed offline":live?"Live estimates":"Timetable";
   return <main>
     <section className="hero">
-      <Scene next={next}/>
+      {view && <Scene next={next} view={view}/>}
       <div className="corners">
         <span><MapPin aria-hidden="true"/>Sherrington, Wiltshire</span>
         <span className="local"><Clock3 aria-hidden="true"/><time>{now?londonClock.format(now):"––:––:––"}</time></span>
@@ -119,7 +122,12 @@ export default function Page(){
       <footer>
         <span>{demo?"Live feed unavailable. These are example journeys.":current?"Bridge times are estimates. Train colours are illustrative.":loading?"Checking departures in both directions…":"Waiting to reconnect to the rail feed."}</span>
         {current&&<span className="source"> {current.providers.join(" + ")} · Updated {londonTime.format(current.checked)}</span>}
-        <div className="credits">Data © Network Rail and Rail Delivery Group <span>·</span> <a href="https://github.com/chrisjgilbert/bridge-over-the-wylye">Open source (MIT)</a></div>
+        <div className="credits">
+          <span>Data © Network Rail and Rail Delivery Group</span>
+          {view?.preview ? <span className="preview">{view.season} · {labels[view.sky]} illustration · <a href="/">Back to local weather</a></span> :
+            view?.report ? <span>Weather · {labels[view.sky]} via <a href="https://open-meteo.com/">Open-Meteo</a></span> : null}
+          <a href="https://github.com/chrisjgilbert/bridge-over-the-wylye">Open source (MIT)</a>
+        </div>
       </footer>
     </section>
   </main>

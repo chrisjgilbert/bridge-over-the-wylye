@@ -12,11 +12,11 @@ main{min-height:100svh;background:radial-gradient(ellipse 75% 40% at center 72%,
 .painting{position:absolute;inset:0 auto 0 50%;width:max(100%,1000px);transform:translateX(-50%)}
 .valley,.painting canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
 .scenery:after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,#03152c47,transparent 30%,transparent 79%,#0918333d 87%,#0a203e 100%);pointer-events:none}
-.steam,.crossing{position:absolute;bottom:48.25%;left:0;will-change:transform}
+.steam,.crossing{position:absolute;bottom:47.03%;left:0;will-change:transform}
 .steam{width:36.56%;transform:translateX(58%);transition:opacity .55s}
 .heritage,.railcar{display:block;width:100%;overflow:visible}
 .heritage{filter:drop-shadow(0 2px 1px #15173260)}
-.crossing{visibility:hidden;bottom:48.34%}
+.crossing{visibility:hidden;bottom:47.18%}
 .wheel{animation:turn 1s linear infinite}
 .rod{animation:pump 1s linear infinite}
 @keyframes turn {to {transform:rotate(1turn)}}
@@ -85,7 +85,7 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
   .corners{inset:15px 5% auto;font-size:13px}.corners span{gap:5px}
   h1{top:15.5%}.title{font-size:clamp(49px,12.6vw,77px);margin-top:5px}
   .topline{font-size:clamp(12px,2.85vw,15px);letter-spacing:.19em;gap:.65em}.topline svg{width:3.8em}
-  .painting{width:max(163%,685px);height:92%;top:auto;bottom:0}
+  .painting{width:max(157%,620px);height:100%;top:auto;bottom:0}
   .scenery:after{background:linear-gradient(to bottom,#061847 5%,#06184745 30%,transparent 48%,transparent 78%,#0a203e 100%)}
   .tickets{grid-template-columns:minmax(0,1fr);gap:13px}
   .board{padding-inline:4%}
@@ -114,7 +114,9 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .credits{font-size:12px;color:#b9c8d8;margin-top:4px}
 .credits a{color:var(--gold);text-underline-offset:3px}
-.credits span{padding-inline:4px}
+.credits{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;row-gap:4px}
+.credits>*+*{margin-left:12px;border-left:1px solid #55677a;padding-left:12px}
+.credits .preview::first-letter{text-transform:uppercase}
 @media(min-width:861px){
   .heading{position:relative}
   .status{position:absolute;right:0;top:7px}
@@ -131,4 +133,19 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
   .line:first-of-type{margin:0}.line:nth-of-type(2){margin:0}
   .status{position:static}.heading .line:first-child{display:none}
 }
-@media(max-width:450px){.credits span{display:none}.credits a{display:block;margin-top:5px}}
+
+/* Keep enough ink behind the title for the brightest summer skies. */
+.haze{position:absolute;inset:0;pointer-events:none;transition:background-color 1.5s}
+.scenery:after{background:linear-gradient(#03153198, #0b275446 23%,transparent 40%,transparent 85%,#0a203e 100%)}
+.scenery[data-scene="frost"]:after,.scenery[data-scene="snow"]:after{background:linear-gradient(#03153155,transparent 34%,transparent 84%,#0a203e 100%)}
+.scenery[data-night=true] .haze{background:linear-gradient(#011038cc, #10295866 47%, #11264d52 93%)}
+.scenery[data-night=true][data-scene="frost"] .haze,.scenery[data-night=true][data-scene="snow"] .haze{background:#0013421a}
+.scenery[data-sky=storm] .valley{filter:brightness(.78)}
+.scenery[data-sky=mist] .valley{filter:saturate(.74) contrast(.85)}
+.corners,.topline{text-shadow:0 1px 3px #001333,0 1px 9px #001333}
+@media(max-width:740px){
+  .credits{flex-direction:column}
+  .credits>*+*{border:0;margin:0;padding:0}
+  .scenery:after{background:linear-gradient(#061847bf,#06184754 30%,transparent 45%,transparent 85%,#0a203e 100%)}
+  .painting{left:46%}
+}
