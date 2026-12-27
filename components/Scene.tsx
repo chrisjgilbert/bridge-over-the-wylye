@@ -116,10 +116,10 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
         }
       }
       if(view.night){
-        glow(1380,525,110,.26,"255,201,117");
+        glow(1380,525,125,.20,"255,201,117");
         riverLight(592,.32);
       }
-      lights.forEach(([x,y],i)=>glow(x,y,i?27:52,((evening || view.night) ? .34 : .12)+.055*Math.sin(2*time+i)));
+      lights.forEach(([x,y],i)=>glow(x,y,i?27:52,(view.night ? .22 : evening ? .34 : .12)+.045*Math.sin(2*time+i)));
       if(picture==="snow" || (picture==="snow-day" && evening)){
         const bulbs=[[65,296],[100,260],[117,229],[176,177],[186,174],[151,209],[1731,176],[1786,218],[1859,290],[1900,346]];
         bulbs.forEach(([x,y],i)=>sparkle(x,y,4+Math.cos(time*1.7+i),.64+.32*Math.cos(time*2+i)));
@@ -205,7 +205,7 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
     motion.addEventListener("change",refresh);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener("visibilitychange",refresh);motion.removeEventListener("change",refresh)};
   },[picture,view]);
-  return <div className="scenery" data-sky={view.sky} data-night={view.night} data-period={view.period} data-scene={picture} role="img" aria-label={`The green railway bridge on a ${skyLabel(view.sky,view.period).toLowerCase()} ${view.season} ${view.period}. The Wylye flows through the woods on the left. A shaggy brown dog looks back from the path under the right span.`}>
+  return <div className="scenery" data-sky={view.sky} data-night={view.night} data-period={view.period} data-scene={picture} role="img" aria-label={`The green railway bridge on ${view.sky==="cloud"?"an":"a"} ${skyLabel(view.sky,view.period).toLowerCase()} ${view.season} ${view.period}. The Wylye flows through the woods on the left. A shaggy brown dog looks back from the path under the right span.`}>
     <div className="painting" ref={art}>
       <Painting picture={picture}/>
       <div className="haze"/>

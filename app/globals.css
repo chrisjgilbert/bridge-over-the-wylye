@@ -247,10 +247,11 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
   transform:translate(-50%,-50%);border-radius:50%;background:#ffdf93;box-shadow:0 0 12px #ffd77e,0 0 68px 25px #ffa14e9e;
 }
 .scenery[data-night=true] .haze{
-  background:radial-gradient(ellipse 16% 19% at 70% 68%,#ce9e731a,transparent),
-    linear-gradient(#081938cf 0%,#09235398 37%,#0c245690 65%,#091c43a3);
+  background:radial-gradient(ellipse 14% 28% at 60% 81%,#ffcb8630,transparent),
+    radial-gradient(ellipse 15% 20% at 70% 68%,#dea47229,transparent),
+    linear-gradient(#081938dd 0%,#092353a8 37%,#0c24567a 56%,#0a29564d 82%,#091c438c);
 }
-.scenery[data-night=true] .valley{filter:brightness(.66) saturate(.86)}
+.scenery[data-night=true] .valley{filter:brightness(.82) saturate(.95)}
 .scenery[data-night=true]:is([data-sky=clear],[data-scene=snow]) .valley{filter:none}
 .scenery[data-night=true]:is([data-sky=clear],[data-scene=snow]) .haze{background:linear-gradient(#02133433,#0213310a 44%,#06214820)}
 .scenery[data-sky=storm] .haze:before{content:"";position:absolute;inset:0;background:linear-gradient(#0b163c9c,#14346642,transparent)}
