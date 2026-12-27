@@ -23,7 +23,7 @@ main{min-height:100svh;background:radial-gradient(ellipse 75% 40% at center 72%,
 .heritage .driver{transform:rotate(var(--axle,0rad))}
 .heritage .pilot{transform:rotate(var(--pilot,0rad))}
 .heritage .side-rod{transform:translate(var(--crank-x,0px),var(--crank-y,0px))}
-.corners{position:absolute;inset:clamp(18px,2.3vw,36px) 3.2vw auto;display:flex;justify-content:space-between;font-weight:700;letter-spacing:.02em;font-size:clamp(14px,1.2vw,18px);color:#fff7e6;text-shadow:0 2px 4px #001338}
+.corners{position:absolute;z-index:1;inset:clamp(18px,2.3vw,36px) 3.2vw auto;display:flex;justify-content:space-between;font-weight:700;letter-spacing:.02em;font-size:clamp(14px,1.2vw,18px);color:#fff7e6;text-shadow:0 2px 4px #001338}
 .corners span,.status,.due,.direction,.direction b{display:flex;align-items:center}
 .corners span{gap:8px}
 .corners svg{color:var(--gold);width:1.23em;height:1.23em;stroke-width:1.9}
@@ -137,11 +137,11 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
 }
 
 /* Keep enough ink behind the title for the brightest summer skies. */
-.haze{position:absolute;inset:0;pointer-events:none;transition:background-color 1.5s}
+.haze{position:absolute;inset:0;pointer-events:none}
 .scenery:after{background:linear-gradient(#041e44a8,#0a275161 23%,transparent 39%,transparent 87%,#0a203e 100%)}
 .scenery[data-scene="frost"]:after,.scenery[data-scene="snow"]:after{background:linear-gradient(#03153155,transparent 34%,transparent 87%,#0a203e 100%)}
-.scenery[data-night=true] .haze{background:linear-gradient(#011038cc, #10295866 47%, #11264d52 93%)}
-.scenery[data-night=true][data-scene="frost"] .haze,.scenery[data-night=true][data-scene="snow"] .haze{background:#0013421a}
+
+
 .scenery[data-sky=storm] .valley{filter:brightness(.78)}
 .scenery[data-sky=mist] .valley{filter:saturate(.74) contrast(.85)}
 .corners,.topline{text-shadow:0 1px 3px #001333,0 1px 9px #001333}
@@ -152,3 +152,106 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
   .painting{left:49.5%}
 }
 .heritage text{transform:scaleX(var(--reading,1));transform-box:fill-box;transform-origin:center}
+
+/* Let the painting fill the spread. Put the choices on a pull-out paper ticket. */
+.scene-tools{display:flex;align-items:center;gap:clamp(10px,1.6vw,24px);margin-block:-10px}
+.scene-tools button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.scene-tools button:focus-visible{outline:3px solid #de9c38;outline-offset:2px}
+.scene-tools .scene-toggle{display:flex;align-items:center;gap:7px;padding:7px 11px;color:#fff8dc;background:#112a49bf;border:1px solid #ffdea687;border-radius:25px;box-shadow:0 2px 8px #00112d20;font-size:14px;min-height:38px}
+.scene-toggle svg:last-child{width:14px;height:14px}
+.scene-tools .scene-toggle[data-preview=true]{background:#fff1c9;color:#122b40}
+.scene-toggle[data-preview=true] svg{color:#87552e}
+.scene-book{position:fixed;inset:auto 0 0;margin:auto auto max(1rem,env(safe-area-inset-bottom));padding:0;width:min(550px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:19px;background:#fff6de;color:var(--ink);box-shadow:0 10px 44px #03112599,0 3px #b08b5e;font:400 15px/1.2 DM,sans-serif;letter-spacing:0;text-shadow:none;overscroll-behavior:contain;color-scheme:light}
+.scene-book::backdrop{background:linear-gradient(transparent 43%,#01122c55)}
+.book-page{margin:6px;padding:9px 16px 13px;border-radius:14px;border:1px solid #c6aa7b;background:radial-gradient(ellipse at 50% 0,#fffdf3,#fff2d7)}
+.book-head,.book-foot{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.book-head h2{margin:0;font:400 clamp(21px,4vw,29px)/1.1 Fraunces,Georgia,serif;letter-spacing:-.04em}
+.scene-book button{display:flex;align-items:center;justify-content:center;font-weight:700;color:#21364b;background:transparent;border:0;border-radius:11px;padding:0;min-height:42px}
+.scene-book button svg{width:22px;height:22px;stroke-width:1.8;color:#356457}
+.book-close{width:42px;flex-shrink:0;margin-right:-7px}
+.scene-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:8px 0;border-bottom:1px solid #c5a7727d}
+.conditions{grid-template-columns:repeat(6,minmax(0,1fr))}
+.scene-choices button{flex-direction:column;gap:4px;min-height:56px;font-size:14px}
+.scene-choices button svg{color:#845426}
+.conditions button svg{color:#315877}
+.scene-choices button[aria-pressed=true]{background:#184941;color:#fffae7;box-shadow:inset 0 0 0 1px #184941, inset 0 0 0 2px #efcd7d7d}
+.scene-choices button[aria-pressed=true] svg{color:var(--gold)}
+.book-foot{margin-top:10px}
+.book-foot .follow{gap:7px;font-size:14px;color:#20534c}
+.scene-book .follow svg{width:17px;height:17px}
+.book-foot .book-done{background:var(--ink);color:var(--ivory);min-width:110px;border-radius:25px}
+.book-note{text-align:center;font-size:13px;color:#554e42;margin-top:9px}
+@media (hover:hover){
+  .scene-book button:not([aria-pressed=true]):not(.book-done):hover{background:#f1e2bf}
+  .scene-tools .scene-toggle:hover,.scene-tools .book-done:hover{background:#284966;color:var(--ivory)}
+  .scene-toggle:hover svg{color:var(--gold)}
+}
+@media(max-width:940px){
+  .scene-tools .scene-toggle{min-height:34px}
+  .scene-tools{margin-block:-7px}
+}
+@media(max-width:690px){
+  .scene-tools .scene-toggle span{display:none}
+  .scene-tools .scene-toggle{gap:3px;padding:6px 8px}
+  .scene-tools .scene-toggle svg:first-child{width:19px;height:19px}
+  .corners .local svg{display:none}
+  .corners{inset-inline:4%}
+}
+@media(max-width:520px){
+  .scene-book{margin-bottom:max(8px,env(safe-area-inset-bottom));width:calc(100vw - 16px)}
+  .book-page{padding:3px 8px 9px}
+  .scene-choices{gap:3px;padding:5px 0}
+  .scene-choices button{min-height:51px;gap:3px;font-size:clamp(12px,3.6vw,14px)}
+  .conditions{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .conditions button{min-height:43px;flex-direction:row;gap:4px}
+  .scene-book button svg{width:19px;height:19px}
+  .book-note{margin-top:6px;font-size:12px}
+  .book-head h2{font-size:clamp(19px,5.9vw,24px)}
+  .book-foot .book-done{min-width:82px}
+  .book-foot{margin-top:7px}
+}
+@media(max-width:360px){
+  .scene-tools{gap:7px}
+  .scene-tools .scene-toggle{padding:6px}
+  .scene-tools .scene-toggle svg:last-child{display:none}
+  .corners span{gap:3px}
+}
+@media(max-height:590px) and (min-width:521px){
+  .book-note{display:none}
+  .scene-choices{padding-block:3px}
+  .scene-choices button{min-height:46px;gap:1px}
+  .book-page{padding-block:2px 6px}
+  .book-foot{margin-top:5px}
+}
+
+/* The sky and light are behind the moving trains. Mist, rain and snow
+   are drawn in front. The railway and the footpath stay in one place. */
+.scenery[data-period=morning] .haze{
+  background:radial-gradient(ellipse 53% 55% at 32% 35%,#ffdd9e72,transparent 76%),
+    linear-gradient(#37295538 2%,#ffaca14d 32%,#ffdfbb18 56%,#9579b12a 100%);
+}
+.scenery[data-period=morning] .valley{filter:saturate(.92) contrast(.94)}
+.scenery[data-period=afternoon][data-sky=clear] .haze{
+  background:radial-gradient(ellipse 37% 49% at 74% 23%,#fffac735,transparent 65%);
+}
+.scenery[data-period=evening] .valley{filter:brightness(.84) saturate(1.15)}
+.scenery[data-period=evening] .haze{
+  background:radial-gradient(ellipse 45% 33% at 69% 36%,#ffc76194,transparent 78%),
+    linear-gradient(#211143a1,#8a457c83 22%,#f3835f7d 37%,#af515231 57%,#24113e66);
+}
+.scenery[data-sky=clear][data-period=morning] .haze{
+  background:radial-gradient(ellipse 43% 48% at 32% 35%,#ffe9af2e,transparent 72%);
+}
+.scenery[data-sky=clear][data-period=evening] .haze:after{
+  content:"";position:absolute;top:38%;left:69%;width:clamp(21px,2.2vw,38px);aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;background:#ffdf93;box-shadow:0 0 12px #ffd77e,0 0 68px 25px #ffa14e9e;
+}
+.scenery[data-night=true] .haze{
+  background:radial-gradient(ellipse 16% 19% at 70% 68%,#ce9e731a,transparent),
+    linear-gradient(#081938cf 0%,#09235398 37%,#0c245690 65%,#091c43a3);
+}
+.scenery[data-night=true] .valley{filter:brightness(.66) saturate(.86)}
+.scenery[data-night=true]:is([data-sky=clear],[data-scene=snow]) .valley{filter:none}
+.scenery[data-night=true]:is([data-sky=clear],[data-scene=snow]) .haze{background:linear-gradient(#02133433,#0213310a 44%,#06214820)}
+.scenery[data-sky=storm] .haze:before{content:"";position:absolute;inset:0;background:linear-gradient(#0b163c9c,#14346642,transparent)}
+.scenery[data-sky=mist] .haze:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 10%,#b0c5d735 50%,#e8ece633)}

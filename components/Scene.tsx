@@ -1,11 +1,29 @@
 "use client";
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { ChristmasTrain, Railcar } from "./Trains";
 import type { Crossing } from "../lib/rail";
 
 import { excursion, gear, passenger, speed, puffPeriod, railY, stream, engineScale, engineLength, coachFraction, width, paintingHeight } from "../lib/motion";
 import { atmosphere } from "./Atmosphere";
-import { illustration, type Landscape } from "../lib/landscape";
+import { illustration, skyLabel, type Landscape } from "../lib/landscape";
+
+// Wait for the next watercolour to decode before exchanging pictures. The
+// track and its animation clock remain mounted during every scene change.
+function Painting({picture}:{picture:string}){
+  const src=`/scenes/${picture}.webp?v=woodland`;
+  const [display,setDisplay]=useState(src);
+  useEffect(()=>{
+    if(display===src)return;
+    let current=true;
+    const nextImage=new Image();
+    nextImage.src=src;
+    nextImage.decode().then(()=>{if(current)setDisplay(src)}).catch(()=>{
+      if(current && nextImage.naturalWidth)setDisplay(src);
+    });
+    return ()=>{current=false};
+  },[src,display]);
+  return <img className="valley" fetchPriority="high" src={display} alt=""/>;
+}
 
 export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];view:Landscape}){
   const picture=illustration(view);
@@ -21,8 +39,8 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
     const g=el.getContext("2d")!;
     const ducks=picture==="spring-wet";
     const weather=atmosphere(g,ducks);
-    const evening=picture==="frost"||picture==="snow";
-    const brightSky=evening || (view.night&&view.sky==="clear");
+    const evening=view.period==="evening";
+    const brightSky=view.night && (view.sky==="clear" || picture==="snow");
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     let w=0,h=0,previous=performance.now(),time=playhead.current,frame=0;
     const rand=(a:number,b:number)=>a+Math.random()*(b-a);
@@ -87,13 +105,27 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
         sparkle(x,y,6,g.globalAlpha);
       }
       const lights=[[1387,523],[624,553]];
+      if(view.period==="morning" && view.sky!=="storm" && view.sky!=="rain"){
+        // Two thin wisps of water vapour below the left span.
+        for(let i=0;i<2;i++){
+          g.save();
+          g.translate(586+Math.sin(.4*time+i*4)*36,573+i*39+4*Math.cos(.6*time+i));
+          g.scale(1,.18);
+          glow(0,0,153,.31,"255,246,227");
+          g.restore();
+        }
+      }
+      if(view.night){
+        glow(1380,525,110,.26,"255,201,117");
+        riverLight(592,.32);
+      }
       lights.forEach(([x,y],i)=>glow(x,y,i?27:52,((evening || view.night) ? .34 : .12)+.055*Math.sin(2*time+i)));
-      if(picture==="snow"){
+      if(picture==="snow" || (picture==="snow-day" && evening)){
         const bulbs=[[65,296],[100,260],[117,229],[176,177],[186,174],[151,209],[1731,176],[1786,218],[1859,290],[1900,346]];
         bulbs.forEach(([x,y],i)=>sparkle(x,y,4+Math.cos(time*1.7+i),.64+.32*Math.cos(time*2+i)));
       }
       const scale=w*paintingHeight/(width*h);
-      const lowLight=evening||view.night;
+      const lowLight=evening||view.night||view.sky==="storm"||view.sky==="mist";
       const clock=Date.now();
       // Clip lamps and exhaust at the same two ivy-covered trunks as the trains.
       g.save();
@@ -173,9 +205,9 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
     motion.addEventListener("change",refresh);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener("visibilitychange",refresh);motion.removeEventListener("change",refresh)};
   },[picture,view]);
-  return <div className="scenery" data-sky={view.sky} data-night={view.night} data-scene={picture} role="img" aria-label={`A ${view.season} watercolour of the green railway bridge. The Wylye flows through the woods on the left. A shaggy brown dog looks back from the path under the right span.`}>
+  return <div className="scenery" data-sky={view.sky} data-night={view.night} data-period={view.period} data-scene={picture} role="img" aria-label={`The green railway bridge on a ${skyLabel(view.sky,view.period).toLowerCase()} ${view.season} ${view.period}. The Wylye flows through the woods on the left. A shaggy brown dog looks back from the path under the right span.`}>
     <div className="painting" ref={art}>
-      <img className="valley" fetchPriority="high" src={`/scenes/${picture}.webp?v=woodland`} alt="" />
+      <Painting picture={picture}/>
       <div className="haze"/>
       <div className="track" style={{height:(railY/paintingHeight*100)+"%"}}>
         <div className="steam" style={{width:engineLength/width*100+"%"}} ref={steam}><ChristmasTrain/></div>

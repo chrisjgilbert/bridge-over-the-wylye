@@ -2,12 +2,15 @@
 const month = new Intl.DateTimeFormat("en-GB", {timeZone: "Europe/London", month:"numeric"});
 export const seasons = ["winter","spring","summer","autumn"] as const;
 export const skies = ["clear","cloud","mist","rain","storm","snow"] as const;
+export const periods = ["morning","afternoon","evening","night"] as const;
+export type Period = typeof periods[number];
 export type Season = typeof seasons[number];
 export type Sky = typeof skies[number];
 export type Weather = { sky:Sky; at:number; night:boolean; provider:"Open-Meteo"|"MET Norway" };
-export type Landscape = { season:Season; sky:Sky; night:boolean; preview:boolean; report:Weather["provider"]|null };
+export type Setting = { season:Season; sky:Sky; period:Period };
+export type Landscape = Setting & { night:boolean; preview:boolean; report:Weather["provider"]|null };
 export const labels: Record<Sky,string> = {
-  clear:"Fair", cloud:"Overcast", mist:"Fog", rain:"Rain", storm:"Thunderstorms", snow:"Snow"
+  clear:"Sunny", cloud:"Overcast", mist:"Misty", rain:"Rainy", storm:"Stormy", snow:"Snowy"
 };
 export function localSeason(now:number):Season {
   return seasons[Math.floor(Number(month.format(now))%12/3)];
@@ -33,22 +36,73 @@ export function reportFrom(data:{current?:{weather_code?:number;time?:number;is_
   const at=c.time*1000;
   return recent(at,now)?{sky,at,night:c.is_day===0,provider:"Open-Meteo"}:null;
 }
-// Only the artwork can be previewed. Never override the clock or train times.
-export function previewScene(value:string|null):Landscape|null {
-  if (!value) return null;
-  const [season,sky="clear",...extra]=value.split("-");
-  if(extra.length || !seasons.includes(season as Season) || !skies.includes(sky as Sky)) return null;
-  return {season:season as Season,sky:sky as Sky,preview:true,report:null,night:false};
+// Estimate the two horizon crossings at Sherrington in UTC. The equation of
+// time and solar declination follow NOAA's General Solar Position Calculations.
+// https://gml.noaa.gov/grad/solcalc/solareqns.PDF
+const degree=Math.PI/180;
+const latitude=51.1528*degree, longitude=-2.0533;
+const localHour=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hourCycle:"h23",hour:"2-digit"});
+export function daylight(now:number){
+  const today=new Date(now);
+  const year=today.getUTCFullYear();
+  const midnight=Date.UTC(year,today.getUTCMonth(),today.getUTCDate());
+  const start=Date.UTC(year,0,1);
+  const angle=2*Math.PI*(midnight-start)/(Date.UTC(year+1,0,1)-start);
+  const {sin,cos,tan,acos}=Math;
+  const offset=229.18*(.000075+.001868*cos(angle)-.032077*sin(angle)
+    -.014615*cos(2*angle)-.040849*sin(2*angle));
+  const decl=.006918-.399912*cos(angle)+.070257*sin(angle)
+    -.006758*cos(2*angle)+.000907*sin(2*angle)-.002697*cos(3*angle)+.00148*sin(3*angle);
+  const arc=acos(cos(90.833*degree)/(cos(latitude)*cos(decl))-tan(latitude)*tan(decl))/degree;
+  const noon=720-4*longitude-offset;
+  return {sunrise:midnight+(noon-4*arc)*60000,sunset:midnight+(noon+4*arc)*60000};
 }
+
+export function dayPeriod(now:number):Period{
+  const {sunrise,sunset}=daylight(now);
+  if(now<sunrise || now>=sunset+25*60000)return "night";
+  if(now>=sunset-75*60000)return "evening";
+  return Number(localHour.format(now))<12?"morning":"afternoon";
+}
+
+export function preview(setting:Setting):Landscape{
+  return {...setting,night:setting.period==="night",preview:true,report:null};
+}
+export function sceneKey({season,sky,period}:Setting){
+  return [season,sky,period].join("-");
+}
+export function skyLabel(sky:Sky,period:Period){
+  return sky==="clear" && period==="night" ? "Clear" : labels[sky];
+}
+
+// Old seasonal links still open the original artwork. A third part fixes
+// the time of day for sharing. This setting never reaches the railway API.
+export function previewScene(value:string|null):Landscape|null {
+  if(!value)return null;
+  const parts=value.toLowerCase().split("-");
+  const [season,condition="clear",time]=parts;
+  if(!seasons.includes(season as Season) || parts.length>3 || parts.some(p=>!p))return null;
+  const short=parts.length===2 && periods.includes(condition as Period);
+  const sky=short?"clear":condition==="overcast"?"cloud":condition==="sunny"?"clear":condition==="rainy"?"rain":condition;
+  const period=short?condition:time??(season==="winter" && (sky==="clear"||sky==="snow")?"night":"afternoon");
+  if(!skies.includes(sky as Sky) || !periods.includes(period as Period))return null;
+  return preview({season:season as Season,sky:sky as Sky,period:period as Period});
+}
+
 export function automaticScene(now:number,weather?:Weather|null):Landscape {
   const info=weather && recent(weather.at,now) && skies.includes(weather.sky) ? weather : null;
-  return {season:localSeason(now),sky:info?.sky??"clear",night:info?.night===true,preview:false,report:info?.provider??null};
+  const period=dayPeriod(now);
+  return {season:localSeason(now),sky:info?.sky??"clear",period,night:period==="night",preview:false,report:info?.provider??null};
 }
-export function illustration({season,sky}:Landscape){
-  if(sky==="snow") return "snow";
-  const damp = sky!=="clear";
-  if(season==="winter") return damp ? "rain" : "frost";
-  return season+(damp?"-wet":"");
+
+export function illustration({season,sky,period}:Setting){
+  if(sky==="snow" && season==="winter")return period==="night"?"snow":"snow-day";
+  if(sky==="clear"){
+    if(period==="night")return season==="winter"?"frost":season+"-night";
+    return period==="morning"?season+"-morning":season;
+  }
+  if(sky==="rain"||sky==="storm")return season==="winter"?"rain":season+"-wet";
+  return season+"-cloud";
 }
 
 // MET Norway uses hourly intervals. Only the interval containing "now" qualifies.
@@ -69,7 +123,6 @@ export function norwegianForecast(input:Forecast,now:number):Weather|null{
     ["clearsky","fair","partlycloudy"].includes(symbol)?"clear":null;
   if(!sky)return null;
   // Symbols for persistent rain, cloud and fog carry no day/night suffix.
-  const hour=new Date(now).getUTCHours();
-  const night=code.endsWith("_night") || (!code.includes("_") && (hour<6||hour>=20));
+  const night=code.endsWith("_night") || (!code.includes("_") && dayPeriod(now)==="night");
   return {sky,night,at:Date.parse(row.time),provider:"MET Norway"};
 }

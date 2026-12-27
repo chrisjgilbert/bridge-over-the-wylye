@@ -3,7 +3,8 @@ import {useEffect, useState, useMemo} from "react";
 import {Clock3, MapPin, MoveLeft, MoveRight, Radio, TrainFront} from "lucide-react";
 import {directions,example,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
 import {useLandscape} from "../components/useLandscape";
-import {labels} from "../lib/landscape";
+import {skyLabel} from "../lib/landscape";
+import {ScenePicker} from "../components/ScenePicker";
 import {Scene} from "../components/Scene";
 import {Railcar} from "../components/Trains";
 
@@ -56,7 +57,7 @@ function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;l
 }
 
 export default function Page(){
-  const view=useLandscape();
+  const {view,choose}=useLandscape();
   const [now,setNow]=useState(0);
   const [data,setData]=useState<Board|null>(null);
   const [start,setStart]=useState(0);
@@ -105,7 +106,10 @@ export default function Page(){
       {view && <Scene next={next} view={view}/>}
       <div className="corners">
         <span><MapPin aria-hidden="true"/>Sherrington, Wiltshire</span>
-        <span className="local"><Clock3 aria-hidden="true"/><time>{now?londonClock.format(now):"––:––:––"}</time></span>
+        <div className="scene-tools">
+          {view && <ScenePicker view={view} choose={choose}/>}
+          <span className="local"><Clock3 aria-hidden="true"/><time>{now?londonClock.format(now):"––:––:––"}</time></span>
+        </div>
       </div>
       <h1><span className="topline"><Ornament/>The Bridge Over the<Ornament/></span><span className="title">River Wylye</span></h1>
     </section>
@@ -124,8 +128,8 @@ export default function Page(){
         {current&&<span className="source"> {current.providers.join(" + ")} · Updated {londonTime.format(current.checked)}</span>}
         <div className="credits">
           <span>Data © Network Rail and Rail Delivery Group</span>
-          {view?.preview ? <span className="preview">{view.season} · {labels[view.sky]} illustration · <a href="/">Back to local weather</a></span> :
-            view?.report ? <span>Weather · {labels[view.sky]} via <a href={view.report==="MET Norway"?"https://api.met.no/":"https://open-meteo.com/"}>{view.report}</a></span> : null}
+          {view?.preview ? <span className="preview">{view.season} · {skyLabel(view.sky,view.period)} · {view.period} preview · <a href="/" onClick={e=>{e.preventDefault();choose(null);window.scrollTo({top:0})}}>Back to local weather</a></span> :
+            view?.report ? <span>Weather · {skyLabel(view.sky,view.period)} via <a href={view.report==="MET Norway"?"https://api.met.no/":"https://open-meteo.com/"}>{view.report}</a></span> : null}
           <a href="https://github.com/chrisjgilbert/bridge-over-the-wylye">Open source (MIT)</a>
         </div>
       </footer>

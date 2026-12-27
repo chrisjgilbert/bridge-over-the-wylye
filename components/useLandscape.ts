@@ -1,36 +1,60 @@
 "use client";
-import {useEffect, useState} from "react";
-import {automaticScene, previewScene, type Landscape, type Weather} from "../lib/landscape";
+import {useCallback, useEffect, useRef, useState} from "react";
+import {automaticScene, preview, previewScene, sceneKey, type Landscape, type Setting, type Weather} from "../lib/landscape";
 
 export function useLandscape(){
   const [view,setView]=useState<Landscape|null>(null);
+  const manual=useRef<Landscape|null>(null);
+  const weather=useRef<Weather|null>(null);
+  const refresh=useRef<()=>void>(()=>{});
+
+  const choose=useCallback((setting:Setting|null)=>{
+    const url=new URL(window.location.href);
+    if(setting)url.searchParams.set("scene",sceneKey(setting));
+    else url.searchParams.delete("scene");
+    window.history.replaceState(window.history.state,"",url);
+    manual.current=setting?preview(setting):null;
+    setView(manual.current??automaticScene(Date.now(),weather.current));
+    if(!manual.current)refresh.current();
+  },[]);
+
   useEffect(()=>{
-    const preview=previewScene(new URLSearchParams(window.location.search).get("scene"));
-    if(preview){setView(preview);return}
-    let weather:Weather|null=null,closed=false,busy=false,next=0;
+    let closed=false,busy=false,next=0;
     function paint(){
-      if(closed)return;
-      const v=automaticScene(Date.now(),weather);
-      setView(old=>old && old.season===v.season && old.sky===v.sky && old.report===v.report &&
-        old.night===v.night ? old : v);
+      if(closed || manual.current)return;
+      const v=automaticScene(Date.now(),weather.current);
+      setView(old=>old && !old.preview && old.season===v.season && old.sky===v.sky &&
+        old.period===v.period && old.report===v.report ? old : v);
     }
     async function check(){
-      if(document.hidden || closed)return;
+      if(closed || document.hidden || manual.current)return;
       paint();
       if(busy || Date.now()<next)return;
       busy=true;
       try{
         const res=await fetch("/api/weather",{signal:AbortSignal.timeout(10500)});
-        if(res.ok)weather=(await res.json() as {weather:Weather|null}).weather;
+        if(res.ok && !closed)weather.current=(await res.json() as {weather:Weather|null}).weather;
       }catch{/* Keep a recent report until it expires. */}
       busy=false;
-      next=weather && weather.at+3600000>Date.now() ? Math.min(weather.at+3600000,Date.now()+15*60000) : Date.now()+5*60000;
+      const expires=(weather.current?.at??0)+3600000;
+      next=expires>Date.now() ? Math.min(expires,Date.now()+15*60000) : Date.now()+5*60000;
       paint();
     }
-    void check();
+    function followUrl(){
+      manual.current=previewScene(new URLSearchParams(window.location.search).get("scene"));
+      if(manual.current)setView(manual.current);
+      else void check();
+    }
+    refresh.current=check;
+    followUrl();
     const timer=setInterval(check,60000);
     document.addEventListener("visibilitychange",check);
-    return ()=>{closed=true;clearInterval(timer);document.removeEventListener("visibilitychange",check)};
+    window.addEventListener("popstate",followUrl);
+    return ()=>{
+      closed=true;clearInterval(timer);
+      document.removeEventListener("visibilitychange",check);
+      window.removeEventListener("popstate",followUrl);
+    };
   },[]);
-  return view;
+  return {view,choose};
 }

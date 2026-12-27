@@ -166,13 +166,13 @@ export function atmosphere(g:CanvasRenderingContext2D, ducks=false){
       }
     }
   }
-  function mist(time:number){
+  function mist(time:number,night:boolean){
     for(let i=0;i<7;i++){
       g.save();
       g.translate(i*355+Math.sin(time*.12+i)*115,365+Math.cos(i*3+time*.14)*75);
       g.scale(1,.3);
       const bank=g.createRadialGradient(0,0,0,0,0,430);
-      bank.addColorStop(0,"rgba(237,244,245,.42)");
+      bank.addColorStop(0,night?"rgba(165,196,232,.26)":"rgba(237,244,245,.42)");
       bank.addColorStop(1,"rgba(245,250,255,0)");
       g.fillStyle=bank;g.fillRect(-430,-430,860,860);
       g.restore();
@@ -187,9 +187,9 @@ export function atmosphere(g:CanvasRenderingContext2D, ducks=false){
       g.fillStyle="rgba(255,245,199,"+(.22+.19*v)+")";
       g.fillRect(x+v*5-4,y,8+5*v,1.6);
     }
-    if(!still && sky!=="storm" && sky!=="rain" && sky!=="mist") flock(time,view.night);
+    if(!still && !view.night && sky!=="storm" && sky!=="rain" && sky!=="mist") flock(time,view.night);
     if(sky!=="snow")rushes(view,time);
-    if(sky==="mist")mist(time);
+    if(sky==="mist")mist(time,view.night);
     if(sky==="rain"||sky==="storm"){
       rain(time,sky==="storm");
       if(!still)drips(time);
@@ -204,11 +204,16 @@ export function atmosphere(g:CanvasRenderingContext2D, ducks=false){
     }
     if((sky==="clear"||sky==="cloud")&&!still){
       if(season==="spring"||season==="autumn")drift(view,time);
-      if(!view.night && sky==="clear" && (season==="spring"||season==="summer"))brimstone(time);
-      if(season==="summer"){
+      if(!view.night && view.period!=="evening" && sky==="clear" && (season==="spring"||season==="summer"))brimstone(time);
+      if(season==="summer" && (view.night||view.period==="evening")){
         for(const {x,y,r,phase} of drops.slice(0,34)){
           const px=x+Math.cos(time*.67+phase)*32, py=526+y*.29+Math.sin(time*1.83+phase)*12;
-          g.fillStyle="rgba(255,242,147,"+(.55+.39*Math.cos(phase+time*2))+")";
+          const pulse=.5+.49*Math.cos(phase+time*2);
+          const light=g.createRadialGradient(px,py,0,px,py,r*5);
+          light.addColorStop(0,"rgba(255,226,86,"+(.7*pulse)+")");
+          light.addColorStop(1,"rgba(255,226,86,0)");
+          g.fillStyle=light;g.fillRect(px-r*5,py-r*5,r*10,r*10);
+          g.fillStyle="rgba(255,242,147,"+pulse+")";
           g.beginPath();g.arc(px,py,r,0,tau);g.fill();
         }
       }

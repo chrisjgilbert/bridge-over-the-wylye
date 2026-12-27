@@ -11,26 +11,40 @@ appear near the predicted crossing time. Reduced motion follows the device setti
 
 ## The river through the year
 
-Try the nine paintings below. These links change the illustration only. The clock
-and both train tickets continue to follow the railway feed. Use the footer link
-to return to the automatic scene.
+Open **Scenes** by the clock to choose a season, the weather and the time of
+day. The 22 paintings combine with animated light and weather to make 96
+views of the woodland walk. Selecting a view changes only the illustration.
+The train feed and clock stay live. **Use local weather** returns to Sherrington
+as it is now. A shared preview keeps its settings in the URL.
 
-| Season | Fair | Rain | Another view |
-| --- | --- | --- | --- |
-| Spring | [Bluebells](https://bridgeoverthewylye.com/?scene=spring) | [Ducklings](https://bridgeoverthewylye.com/?scene=spring-rain) | [Mist](https://bridgeoverthewylye.com/?scene=spring-mist) |
-| Summer | [Kingfisher](https://bridgeoverthewylye.com/?scene=summer) | [Summer rain](https://bridgeoverthewylye.com/?scene=summer-rain) | [Storm](https://bridgeoverthewylye.com/?scene=summer-storm) |
-| Autumn | [Red squirrel](https://bridgeoverthewylye.com/?scene=autumn) | [October rain](https://bridgeoverthewylye.com/?scene=autumn-rain) | [Overcast](https://bridgeoverthewylye.com/?scene=autumn-cloud) |
-| Winter | [Robin](https://bridgeoverthewylye.com/?scene=winter) | [Woodland path](https://bridgeoverthewylye.com/?scene=winter-rain) | [Snow](https://bridgeoverthewylye.com/?scene=winter-snow) |
+| Season | Morning | Afternoon | Evening | Night |
+| --- | --- | --- | --- | --- |
+| Spring | [First light](https://bridgeoverthewylye.com/?scene=spring-clear-morning) | [Ducklings in the rain](https://bridgeoverthewylye.com/?scene=spring-rain-afternoon) | [Overcast](https://bridgeoverthewylye.com/?scene=spring-cloud-evening) | [Tawny owl](https://bridgeoverthewylye.com/?scene=spring-clear-night) |
+| Summer | [Morning mist](https://bridgeoverthewylye.com/?scene=summer-mist-morning) | [Kingfisher](https://bridgeoverthewylye.com/?scene=summer-clear-afternoon) | [Sunset](https://bridgeoverthewylye.com/?scene=summer-clear-evening) | [Barn owl](https://bridgeoverthewylye.com/?scene=summer-clear-night) |
+| Autumn | [First light](https://bridgeoverthewylye.com/?scene=autumn-clear-morning) | [Overcast](https://bridgeoverthewylye.com/?scene=autumn-cloud-afternoon) | [Rain](https://bridgeoverthewylye.com/?scene=autumn-rain-evening) | [Hedgehog](https://bridgeoverthewylye.com/?scene=autumn-clear-night) |
+| Winter | [Hoar frost](https://bridgeoverthewylye.com/?scene=winter-clear-morning) | [Snow](https://bridgeoverthewylye.com/?scene=winter-snow-afternoon) | [Storm](https://bridgeoverthewylye.com/?scene=winter-storm-evening) | [Christmas snow](https://bridgeoverthewylye.com/?scene=winter-snow-night) |
 
-Seasons change in March, June, September and December on London time.
+Use `?scene=season-weather-period` with the names below. The short links from
+earlier versions of the board still work.
+
+- Seasons are `spring`, `summer`, `autumn` and `winter`.
+- Weather choices are `clear`, `cloud`, `rain`, `mist`, `storm` and `snow`.
+- Times are `morning`, `afternoon`, `evening` and `night`.
+
+Seasons follow London time. The board checks the light every minute, using
+[NOAA's solar equations](https://gml.noaa.gov/grad/solcalc/solareqns.PDF)
+to estimate sunrise and sunset at the bridge. Morning starts at sunrise,
+afternoon at noon in London, and evening runs from 75 minutes before sunset
+to 25 minutes after. The moon, wildlife and colours are artistic details.
+
 The server checks [Open-Meteo](https://open-meteo.com/) for the weather code
-and day or night at the viaduct, normally every 15 minutes while the page is in use.
+at the viaduct, normally every 15 minutes while the page is in use.
 If unavailable, the current hourly forecast from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) provides the scene. The footer credits the active provider.
 These are [modelled conditions](https://open-meteo.com/en/docs), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The site maps them to
 illustrations, changing light and animated effects. Art is interpretive. There
 is no camera or weather sensor at the bridge. If reports are unavailable for
-an hour, the seasonal illustration stays on screen without a weather claim.
+an hour, the board still follows local light and season without a weather claim.
 
 The paintings are based on the woodland walk at Sherrington. The narrow stream
 runs to the left of the path, which passes beneath the right-hand span. Look

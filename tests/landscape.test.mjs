@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
-import {norwegianForecast,localSeason,automaticScene,previewScene,illustration,skyFor,reportFrom,seasons,skies} from "../lib/landscape.ts";
+import {daylight,dayPeriod,sceneKey,periods,norwegianForecast,localSeason,automaticScene,previewScene,illustration,skyFor,reportFrom,seasons,skies} from "../lib/landscape.ts";
 const now=Date.parse("2026-12-27T15:00:00Z");
 
 test("Sherrington changes season at midnight in London, including BST",()=>{
@@ -24,28 +24,79 @@ test("Only accept recent reports and revert to the seasonal view on expiry",()=>
   const current={time:now/1000,weather_code:71,is_day:0};
   const report=reportFrom({current},now);
   assert.deepEqual(report,{sky:"snow",night:true,at:now,provider:"Open-Meteo"});
-  assert.equal(illustration(automaticScene(now,report)),"snow");
-  assert.equal(illustration(automaticScene(now+3600000,report)),"frost");
+  assert.equal(illustration(automaticScene(now,report)),"snow-day");
+  assert.equal(illustration(automaticScene(now+3600000,report)),"winter");
   assert.equal(automaticScene(now+3600000,report).report,null);
   for(const t of [now+3600000,now-3600000])assert.equal(reportFrom({current},t),null);
   assert.equal(reportFrom({},now),null);
   assert.equal(reportFrom({current:{...current,is_day:null}},now),null);
 });
-test("Preview links are limited to valid artwork and all season and weather combinations exist",()=>{
-  const art=new Set();
-  for(const season of seasons){
-    for(const sky of skies){
-      const v=previewScene(season+"-"+sky);
-      assert.equal(v.preview,true);
-      assert.equal(v.report,null);
-      const picture=illustration(v);
-      art.add(picture);
-      assert.ok(existsSync(new URL("../public/scenes/"+picture+".webp",import.meta.url)));
-    }
-    assert.notEqual(illustration(previewScene(season)),illustration(previewScene(season+"-rain")));
+test("The Sherrington day follows sunrise, British local noon and seasonal sunset",()=>{
+  const june=daylight(Date.parse("2026-06-21T12:00Z"));
+  const december=daylight(Date.parse("2026-12-21T12:00Z"));
+  const near=(ms,time)=>assert.ok(Math.abs(ms-Date.parse(time))<8*60000);
+  near(june.sunrise,"2026-06-21T03:52Z");
+  near(june.sunset,"2026-06-21T20:27Z");
+  near(december.sunrise,"2026-12-21T08:09Z");
+  near(december.sunset,"2026-12-21T16:03Z");
+  for(const [t,p] of [
+    ["2026-03-29T10:59Z","morning"],["2026-03-29T11:00Z","afternoon"],
+    ["2026-10-25T11:59Z","morning"],["2026-10-25T12:00Z","afternoon"],
+    ["2026-12-21T07:00Z","night"],["2026-06-21T07:00Z","morning"],
+    ["2026-06-21T19:00Z","afternoon"],["2026-12-21T19:00Z","night"],
+    ["2026-06-21T20:00Z","evening"],["2026-12-21T16:00Z","evening"]
+  ])assert.equal(dayPeriod(Date.parse(t)),p,t);
+  for(const {sunrise,sunset} of [june,december]){
+    assert.equal(dayPeriod(sunrise-1000),"night");
+    assert.equal(dayPeriod(sunrise+1000),"morning");
+    assert.equal(dayPeriod(sunset+24*60000),"evening");
+    assert.equal(dayPeriod(sunset+26*60000),"night");
   }
-  assert.equal(art.size,9);
-  for(const invalid of ["../","winter-tornado","spring-rain-snow",null,""])assert.equal(previewScene(invalid),null);
+});
+
+test("Time changes even when the latest forecast has not been refreshed",()=>{
+  const t=Date.parse("2026-01-09T16:10Z");
+  const report={sky:"rain",provider:"MET Norway",night:false,at:t};
+  assert.equal(automaticScene(t,report).period,"evening");
+  const dark=automaticScene(t+40*60000,report);
+  assert.equal(dark.sky,"rain");
+  assert.equal(dark.night,true);
+  assert.equal(dark.period,"night");
+  assert.equal(automaticScene(t+60*60000,report).report,null);
+  assert.equal(automaticScene(t+60*60000,report).night,true);
+});
+
+test("All 96 scene combinations round trip, with complete, season-specific art",()=>{
+  const art=new Set(),keys=new Set();
+  for(const season of seasons){
+    for(const period of periods){
+      for(const sky of skies){
+        const key=sceneKey({season,sky,period});
+        const v=previewScene(key);
+        assert.deepEqual(v,{season,sky,period,preview:true,report:null,night:period==="night"});
+        const picture=illustration(v);
+        art.add(picture);
+        keys.add(key);
+        assert.ok(existsSync(new URL("../public/scenes/"+picture+".webp",import.meta.url)),picture);
+      }
+      const distinct=new Set(["clear","rain","cloud"].map(sky=>illustration({season,sky,period})));
+      assert.equal(distinct.size,3);
+    }
+    const pictures=["morning","afternoon","night"].map(period=>illustration({season,period,sky:"clear"}));
+    assert.equal(new Set(pictures).size,3);
+  }
+  assert.equal(keys.size,96);
+  assert.equal(art.size,22);
+});
+test("Links from the first storybook keep working and unsupported settings use local weather",()=>{
+  for(const [q,image] of [["winter","frost"],["winter-snow","snow"],["winter-rain","rain"],
+    ["summer","summer"],["spring-rain","spring-wet"],["autumn-night","autumn-night"],
+    ["winter-sunny-afternoon","winter"],["summer-overcast-morning","summer-cloud"]]){
+    assert.equal(illustration(previewScene(q)),image);
+  }
+  for(const invalid of ["../","winter-tornado","spring-rain-snow","autumn-rain-night-","winter--night","spring-evening-snow","spring-storm-dawn","",null,"__proto__"]){
+    assert.equal(previewScene(invalid),null);
+  }
 });
 
 test("MET Norway selects the current hour, without accidentally showing tomorrow's weather",()=>{
