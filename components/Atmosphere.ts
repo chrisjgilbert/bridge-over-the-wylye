@@ -14,6 +14,68 @@ export function atmosphere(g:CanvasRenderingContext2D){
     return {x:955+d*320+(Math.random()-.5)*(100+d*365),y:590+d*168,p:Math.random()*tau};
   });
 
+  // Small distant silhouettes. The wrist leads the wingtip on each downstroke,
+  // with short glides and offsets between the birds.
+  function flock(time:number,night:boolean){
+    const pass=cycle(time+23,37);
+    if(pass>16)return;
+    const returning=Math.floor((time+23)/37)%2===1;
+    const angle=returning?-1:1;
+    const colour=night?"#101c33":"#283749";
+    for(let i=0;i<5;i++){
+      const behind=i*42+(i%2)*26;
+      const offset=pass*155-55-behind;
+      if(offset< -30||offset>2013)continue;
+      const x=returning?1983-offset:offset;
+      const y=303-54*Math.sin(offset*.00175)+Math.cos(pass*.9+i)*9+Math.sin(i*4)*i*8;
+      const phase=pass*16+i*2.32;
+      const beat=Math.max(0,Math.min(1,1.1+Math.sin(pass*2.3-i*.56)*1.85));
+      const wrist=beat*Math.sin(phase)*6-4;
+      const tip=beat*Math.sin(phase-.94)*11-2;
+      const size=(.96-i*.085)*(.94+.06*Math.cos(pass*.7));
+      g.save();
+      g.translate(x,y+1.4*Math.sin(phase)*beat);g.scale(angle*size,size);
+      g.rotate(.07*Math.sin(pass*2.3+i)+.06*beat*Math.sin(phase-.67));
+      g.globalAlpha=.87-i*.065;
+      for(const side of [-1,1]){
+        g.fillStyle=side===1?colour:"#435266";
+        const u=side*5;
+        g.beginPath();g.moveTo(4,.4);
+        g.quadraticCurveTo(u+4,wrist-3,u*2.7-3,tip);
+        g.quadraticCurveTo(u,wrist+1,-3,1.4);g.closePath();g.fill();
+      }
+      g.fillStyle=colour;
+      g.beginPath();g.moveTo(-10,2);g.lineTo(-5,.2);
+      g.bezierCurveTo(-2,-2,1,-1,4,-2);g.quadraticCurveTo(7,-3,8,-1);
+      g.lineTo(11,0);g.lineTo(7,.4);
+      g.quadraticCurveTo(1,4,-5,1.5);g.lineTo(-9,4);g.fill();
+      g.restore();
+    }
+  }
+  // Hand-drawn rushes on the lower banks, bending from a fixed root.
+  function rushes(view:Landscape,time:number){
+    const green=view.season==="spring"||view.season==="summer";
+    const wind=view.sky==="storm"?2.4:1;
+    for(const [baseX,baseY,sign] of [[832,796,-1],[1628,803,1],[882,808,-1]]){
+      for(let i=0;i<13;i++){
+        const root=baseX+i*4;
+        const length=56+42*Math.sin(i*3.6+root*.17);
+        const x=root+sign*(21+21*Math.sin(i*1.83))+wind*length*.1*Math.sin(time*1.8+root*.016);
+        const y=baseY-length;
+        g.fillStyle=green?(i%2?"#455b398f":"#a9b758bb"):(i%2?"#79583fc4":"#e7b873bb");
+        g.beginPath();g.moveTo(root,baseY);
+        g.quadraticCurveTo(root-3,y+24,x,y);
+        g.quadraticCurveTo(root+4,y+30,root+5,baseY);g.fill();
+        if(i%4===0){
+          g.strokeStyle=view.sky==="snow"?"#fafaff":"#eec88b";
+          g.lineWidth=1.5;
+          g.beginPath();g.moveTo(x,y);g.lineTo(x+sign*5,y-9);g.stroke();
+          g.fillStyle=green?"#674b2f":"#ac704b";
+          g.beginPath();g.ellipse(x+sign*6,y-10,2.6,9,sign*.54,0,tau);g.fill();
+        }
+      }
+    }
+  }
   function drift(view:Landscape,time:number){
     const petal=view.season==="spring";
     for(let i=0;i<(petal?42:22);i++){
@@ -73,6 +135,8 @@ export function atmosphere(g:CanvasRenderingContext2D){
       g.fillStyle="rgba(255,245,199,"+(.22+.19*v)+")";
       g.fillRect(x+v*15,y,10+7*v,1.7);
     }
+    if(!still && sky!=="storm" && sky!=="rain" && sky!=="mist") flock(time,view.night);
+    rushes(view,time);
     if(sky==="mist")mist(time);
     if(sky==="rain"||sky==="storm")rain(time,sky==="storm");
     if(sky==="snow"){

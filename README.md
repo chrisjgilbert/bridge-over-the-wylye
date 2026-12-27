@@ -4,7 +4,7 @@
 
 A read-only, illustrated train board for Sherrington Viaduct in Wiltshire.
 Two railway tickets count down to the next passenger service from Warminster
-and Salisbury. The steam train is part of the illustration. The modern trains
+and Salisbury. The little steam train is decorative and travels both ways between services. The modern trains
 appear near the predicted crossing time. Reduced motion follows the device setting.
 
 ![Sherrington Viaduct in spring, with a blue tit, lambs and ducklings](public/scenes/spring.webp)
@@ -77,7 +77,8 @@ Publishing on GitHub does not deploy anything to the hosted site.
 ## Files and reuse
 
 `components/Scene.tsx` draws the train lights and steam.
-`components/Atmosphere.ts` animates the seasons, weather and water.
+`components/Atmosphere.ts` animates the seasons, weather, birds and water.
+`lib/motion.ts` ties wheel rotation, coupling rods, steam and lights to travel along the track.
 `components/Trains.tsx` contains the SVG rolling stock.
 `app/page.tsx` and `app/globals.css` lay out the tickets and countdowns.
 

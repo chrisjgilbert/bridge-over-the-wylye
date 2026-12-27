@@ -17,10 +17,10 @@ main{min-height:100svh;background:radial-gradient(ellipse 75% 40% at center 72%,
 .heritage,.railcar{display:block;width:100%;overflow:visible}
 .heritage{filter:drop-shadow(0 2px 1px #15173260)}
 .crossing{visibility:hidden;bottom:47.18%}
-.wheel{animation:turn 1s linear infinite}
-.rod{animation:pump 1s linear infinite}
-@keyframes turn {to {transform:rotate(1turn)}}
-@keyframes pump {0%,100%{transform:translate(4px,0)}25%{transform:translate(0,4px)}50%{transform:translate(-4px,0)}75%{transform:translate(0,-4px)}}
+.steam{transform-origin:0 50%}
+.heritage .driver{transform:rotate(var(--axle,0rad))}
+.heritage .pilot{transform:rotate(var(--pilot,0rad))}
+.heritage .side-rod{transform:translate(var(--crank-x,0px),var(--crank-y,0px))}
 .corners{position:absolute;inset:clamp(18px,2.3vw,36px) 3.2vw auto;display:flex;justify-content:space-between;font-weight:700;letter-spacing:.02em;font-size:clamp(14px,1.2vw,18px);color:#fff7e6;text-shadow:0 2px 4px #001338}
 .corners span,.status,.due,.direction,.direction b{display:flex;align-items:center}
 .corners span{gap:8px}
@@ -149,3 +149,4 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
   .scenery:after{background:linear-gradient(#061847bf,#06184754 30%,transparent 45%,transparent 85%,#0a203e 100%)}
   .painting{left:46%}
 }
+.heritage text{transform:scaleX(var(--reading,1));transform-box:fill-box;transform-origin:center}

@@ -7,7 +7,7 @@ function Bogie({x}:{x:number}){
     <path d="M4 47h16" stroke="#697580" strokeDasharray="1 1" strokeWidth="3"/>
   </g>
 }
-function Coach({cab,turbo,green}:{cab:boolean;turbo:boolean;green:boolean}){
+function Coach({cab,turbo,green,tail}:{cab:boolean;turbo:boolean;green:boolean;tail:boolean}){
   const body=green?"#0b4d47":"#264668";
   const positions=turbo?[7,25,62,80,98,116,134,152,188,206,224]:[7,41,60,79,98,117,136,155,174,193,228];
   return <g>
@@ -40,7 +40,7 @@ function Coach({cab,turbo,green}:{cab:boolean;turbo:boolean;green:boolean}){
       <path d="M248 12h4l4 12" fill="#66868e"/>
       <path d="M244 43h15l-4 6h-14Z" fill="#2b3e48"/>
       <rect x="251" y="31" width="10" height="7" rx="3" fill="#273f48"/>
-      <circle cx="258" cy="34" r="2.7" fill="#fffae1"/>
+      <circle cx="258" cy="34" r="2.7" fill={tail?"#ff624c":"#fffae1"}/>
     </g>}
   </g>
 }
@@ -50,7 +50,7 @@ export const Railcar=memo(function Railcar({reverse=false,trainClass,count=2,gre
   return <svg className="railcar" preserveAspectRatio="xMidYMax meet" aria-hidden="true" style={{transform:reverse?"scaleX(-1)":undefined}} viewBox={`0 -1 ${width} 58`}>
     <path d={`M14 31h${width-28}`} stroke="#2e3033" strokeWidth="25"/>
     {Array.from({length:n},(_,i)=><g key={i} transform={i===0?"translate(262 0) scale(-1 1)":`translate(${i*260} 0)`}>
-      <Coach turbo={turbo} cab={i===0||i===n-1} green={green}/>
+      <Coach tail={i===0} turbo={turbo} cab={i===0||i===n-1} green={green}/>
     </g>)}
   </svg>
 });
@@ -80,39 +80,60 @@ export const ChristmasTrain=memo(function ChristmasTrain(){
         <stop stopColor="#241e32"/><stop offset=".16" stopColor="#4d5963"/><stop offset=".24" stopColor="#3b7767"/><stop offset=".47" stopColor="#19534d"/><stop offset="1" stopColor="#0b1421"/>
       </linearGradient>
     </defs>
+    <g fill="#281c25" stroke="#181822" strokeWidth=".9">
+      <path d="M4 52H517V57H4Z" opacity=".52"/>
+      <path d="M1 44h-6v5H2M515 50h202v4H515Z"/>
+    </g>
     <path d="M12 48H715" stroke="#080f23" strokeWidth="5"/>
     <g transform="translate(2 0)"><RedCoach/></g>
     <g transform="translate(208 0)"><RedCoach/></g>
     <path d="M417 21q58-20 98 0" fill="#233045"/>
     <rect x="416" y="20" width="95" height="29" fill="#163e3a" stroke="#091928" strokeWidth="2"/>
     <rect x="421" y="24" width="85" height="20" fill="none" stroke="#e2b66e"/>
+    <path d="M426 24h80" stroke="#e7ac5e" opacity=".5"/>
     <text x="464" y="39" fill="#ffdb92" fontSize="14" letterSpacing="4" textAnchor="middle" fontFamily="serif" fontWeight="bold">G W</text>
     <g transform="translate(0 9)"><Bogie x={429}/><Bogie x={474}/></g>
     <path d="M523 45V9H573V45Z" fill="#82242b" stroke="#491524" strokeWidth="2"/>
     <path d="M520 7q5-5 15-5h28q12 0 14 5v4h-57" fill="#10263c"/>
+    <path d="M523 9V40h48V9" fill="none" stroke="#e2aa51" strokeWidth="1"/>
     <path d="M520 7h57" stroke="#dfae67" strokeWidth="2"/>
     <rect x="530" y="14" width="36" height="23" rx="4" fill="#ffbc56" stroke="#2e1826" strokeWidth="3"/>
     <path d="M548 14v24" stroke="#581326" strokeWidth="3"/>
     <path d="M534 37v-7l4-3q-6-5 1-6h6v2h-2q2 4-2 5l4 9" fill="#262031"/>
     <path d="M592 19V9Q601 0 610 9V19M635 18V11Q644 4 653 11V18" fill="#c37d37" stroke="#443238" strokeWidth="2"/>
     <path d="M673 17V6L668 0V-3H693V0L688 6V17" fill="#17192a"/>
+    <path d="M678 6v8" stroke="#949996" strokeWidth="1.3"/>
     <path d="M669 -1h23" stroke="#daa55b" strokeWidth="3"/>
     <rect x="568" y="15" width="140" height="32" rx="8" fill="url(#enamel)" stroke="#112236" strokeWidth="2"/>
     {[574,586,617,650,674].map(x=><path key={x} d={`M${x} 16v30`} stroke="#f1c588" strokeWidth="2.5"/>)}
+    <path d="M578 25H676M580 36h95" stroke="#fcd581" strokeWidth="1" opacity=".73"/>
+    <rect x="606" y="29" width="34" height="8" rx="2" fill="#8e332c" stroke="#efc26d"/>
+    <text x="623" y="35.3" fontWeight="bold" fontFamily="serif" fontSize="6.6" letterSpacing="1.4" textAnchor="middle" fill="#fff1bf">WYLYE</text>
     <rect x="678" y="15" width="28" height="32" rx="5" fill="#16212d"/>
     <path d="M520 46h199" stroke="#972834" strokeWidth="6"/>
     <path d="M520 43h196" stroke="#f9bd55" strokeWidth="2"/>
+    <path d="M703 44h17v6h-17Z" fill="#bd3e25" stroke="#60242a"/>
+    <path d="M717 46h8m-1-4v8" stroke="#20252b" strokeWidth="2.5"/>
     <path d="M690 48h23l10 12h-16" fill="#25212b"/>
     {[535,568,600,632,664,693].map((x,i)=>{
       const r=i<1||i>4?8:14;
       return <g key={x} transform={`translate(${x} ${64-r})`}>
        <circle r={r} fill="#1d1e27" stroke="#202633" strokeWidth="2"/>
        <circle r={r-2} fill="none" stroke="#b45135" strokeWidth="2"/>
-       <g className="wheel">{[0,45,90,135].map(deg=><path key={deg} d={`M${2-r} 0H${r-2}`} transform={`rotate(${deg})`} stroke="#c96641" strokeWidth="1.3"/>)}</g>
+       <g className={r===14?"driver":"pilot"}>{[0,45,90,135].map(deg=><path key={deg} d={`M${2-r} 0H${r-2}`} transform={`rotate(${deg})`} stroke="#d26946" strokeWidth="1.4"/>)}<path d={r===14?"M-8 -7q-6 7 0 14l4-4V-3Z":"M-4 -4q-4 4 0 8l2-2v-4Z"} fill="#a75239"/></g>
        <circle r="3" fill="#edd093"/>
       </g>
     })}
-    <path className="rod" d="M568 50H665L694 46" stroke="#c2bdaf" strokeWidth="3" fill="none"/>
+    <path d="M675 51h21v8h-21Z" fill="#2d343b" stroke="#151829"/>
+    <path d="M681 53h12" stroke="#d0bb8a"/>
+    <g className="side-rod">
+      <path d="M568 50H664" stroke="#302126" strokeWidth="5.4"/>
+      <path d="M568 50H664" stroke="#f5db9f" strokeWidth="2.8"/>
+      {[568,600,632,664].map(x=><circle key={x} cx={x} cy="50" r="2.7" fill="#c38b46" stroke="#513b35"/>)}
+    </g>
+    <path className="piston" d="M632 50L684 55" stroke="#e7ece7" strokeWidth="3.3"/>
+    <circle cx="9" cy="44" r="3.2" fill="#d43831" stroke="#451719"/>
+    <circle cx="9" cy="44" r="1.6" fill="#fff0b8"/>
     <circle cx="711" cy="31" r="6.2" fill="#ffc958"/>
     <circle cx="712" cy="31" r="4.5" fill="#fffbe4"/>
   </svg>

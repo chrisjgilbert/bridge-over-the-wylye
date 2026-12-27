@@ -3,6 +3,7 @@ import { memo, useEffect, useRef } from "react";
 import { ChristmasTrain, Railcar } from "./Trains";
 import type { Crossing } from "../lib/rail";
 
+import { excursion, gear, passenger, speed, puffPeriod, railY } from "../lib/motion";
 import { atmosphere } from "./Atmosphere";
 import { illustration, type Landscape } from "../lib/landscape";
 
@@ -23,15 +24,36 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
     const brightSky=evening || (view.night&&view.sky==="clear");
     const motion=matchMedia("(prefers-reduced-motion: reduce)");
     let w=0,h=0,previous=performance.now(),time=playhead.current,frame=0;
-    let steamPuffs:{x:number;y:number;age:number;life:number;radius:number}[]=[];
-    let lastPuff=-1;
-    const floors=(v:number)=>Math.max(0,Math.min(1,v));
     const rand=(a:number,b:number)=>a+Math.random()*(b-a);
     const stars=Array.from({length:32},()=>({x:rand(0,1983),y:rand(15,219),r:rand(2.4,7),phase:rand(0,6.28)}));
     function glow(x:number,y:number,r:number,a:number,colour="255,198,84"){
       const l=g.createRadialGradient(x,y,0,x,y,r);
       l.addColorStop(0,"rgba("+colour+","+a+")");l.addColorStop(1,"rgba("+colour+",0)");
       g.fillStyle=l;g.fillRect(x-r,y-r,r*2,r*2);
+    }
+    const piston=engine.querySelector(".piston")!;
+    function headlight(x:number,y:number,sign:number,low:boolean){
+      g.save();g.translate(x,y);g.scale(sign,1);
+      const length=low?165:88;
+      const beam=g.createLinearGradient(0,0,length,0);
+      beam.addColorStop(0,low?"#ffeca4b0":"#fff2bd69");beam.addColorStop(1,"#ffeda600");
+      g.fillStyle=beam;g.beginPath();g.moveTo(0,-3);
+      g.lineTo(length,-18);g.lineTo(length,railY-y);g.lineTo(0,3);g.fill();
+      glow(0,0,low?51:28,.75);glow(3,0,18,.9,"255,252,216");
+      g.restore();
+    }
+    // The water is narrow beneath the second span. Break passing lights into
+    // short strokes which follow the bend and disappear at the river banks.
+    function riverLight(x:number,intensity:number){
+      if(x<710||x>1200)return;
+      for(let j=0;j<24;j++){
+        const d=j/24, fx=x+d*86+Math.sin(j*9.4+time*2)*9;
+        const edge=Math.min(1,(fx-779+d*54)/50,(958+300*d-fx)/65);
+        if(edge<=0)continue;
+        const half=4+5*d+3*Math.sin(j*1.86+time*4);
+        g.fillStyle="rgba(255,219,126,"+(edge*(1-d)*intensity)+")";
+        g.fillRect(fx-half,556+d*114,half*2,1.8);
+      }
     }
     function sparkle(x:number,y:number,r:number,a:number){
       g.globalAlpha=a;
@@ -68,55 +90,63 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
       if(picture==="snow")for(let i=0;i<10;i++){
         sparkle(233+Math.sin(i*4.5)*i*3.4,436+i*8,i?3:8,.67+.3*Math.cos(time*3+i));
       }
-      // Visible passenger sets are tied to estimated crossings. The festive
-      // miniature steam train is a decorative interlude between services.
-      let passengerNear=false;
+      const scale=w*793/(1983*h);
+      const lowLight=evening||view.night;
+      const clock=Date.now();
+      const passengerNear=!still && state.current.some(t=>t && Math.abs(t.at-clock)<7750);
       state.current.forEach((train,i)=>{
-        const secs=train?(train.at-Date.now())/1000:Infinity;
         const car=railcars.children.item(i) as HTMLElement;
-        const pos=.5-secs/14;
-        const visible=!still&&pos>-.22&&pos<1.22;
-        if(visible){
-          const len=car.offsetWidth;
-          const x=(i===0?pos:1-pos)*w-len/2;
-          car.style.transform="translate3d("+x+"px,0,0)";
-        }
+        const seconds=train?(train.at-clock)/1000:Infinity;
+        const run=passenger(seconds,i===1,train?.coaches);
+        const visible=!!train && run.visible && !still;
         car.style.visibility=visible?"visible":"hidden";
-        if(secs<13 && secs>-11)passengerNear=true;
+        if(!visible)return;
+        car.style.transform="translate3d("+(run.left*w/1983)+"px,0,0)";
+        const lampY=railY-21*scale;
+        headlight(run.front,lampY,run.sign,lowLight);
+        glow(run.rear,lampY,14,.8,"250,74,34");
+        riverLight(run.front,lowLight ? .64:.22);
       });
-      const ride=still?0:((time+8.3)%32)-8.3;
-      const tip=1130+ride*133;
-      const shown=tip<2820&&!passengerNear;
-      engine.style.transform="translate3d("+((tip-711)*w/1983)+"px,0,0)";
+      // The steam excursion leaves the stage for an expected passenger service.
+      const loco=excursion(still?0:time);
+      const {tip,sign,travel}=loco;
+      const engineX=tip-711*sign;
+      const shown=travel<2880&&!passengerNear;
+      engine.style.transform="translate3d("+(engineX*w/1983)+"px,0,0) scaleX("+sign+")";
       engine.style.opacity=shown?"1":"0";
       if(shown){
-        // Headlamp and a pool of steam drifting away from the chimney.
-        const scale=w*793/(1983*h);
-        const lamp=420-35*scale;
-        glow(tip,lamp,50,.75);glow(tip+6,lamp,20,.95,"255,244,189");
-        const beam=g.createLinearGradient(tip,0,tip+143,0);
-        beam.addColorStop(0,"#ffedacaf");beam.addColorStop(1,"#ffe4a100");
-        g.fillStyle=beam;g.beginPath();g.moveTo(tip,lamp-4);g.lineTo(tip+151,lamp-23);g.lineTo(tip+146,lamp+30);g.lineTo(tip,lamp+4);g.fill();
-        if(lastPuff<0||time-lastPuff>.108){
-          const begin=lastPuff<0?22:0;
-          for(let i=begin;i>=0;i--){
-            steamPuffs.push({x:tip-30-i*15.5,y:420-69*scale+rand(-4,4),age:i*.107,life:rand(1.9,2.8),radius:rand(19,33)});
-          }
-          lastPuff=time;
+        const wheels=gear(travel);
+        engine.style.setProperty("--axle",wheels.angle+"rad");
+        engine.style.setProperty("--pilot",wheels.pilot+"rad");
+        engine.style.setProperty("--crank-x",wheels.x+"px");
+        engine.style.setProperty("--crank-y",wheels.y+"px");
+        engine.style.setProperty("--reading",String(sign));
+        const pinX=632+wheels.x, pinY=50+wheels.y;
+        const end=pinX+Math.sqrt(49*49-(pinY-55)**2);
+        piston.setAttribute("d","M"+pinX+" "+pinY+"L"+end+" 55H686");
+        headlight(tip,railY-33*scale,sign,lowLight);
+        glow(engineX+sign*9,railY-20*scale,13,.8,"250,74,34");
+        riverLight(tip,lowLight ? .85:.32);
+        for(let i=0;i<2;i++)riverLight(engineX+sign*(100+i*206),lowLight ? .36:.12);
+        // Four exhaust beats per revolution. Reconstruct the recent trail from
+        // distance rather than spawning a new particle for each screen frame.
+        const elapsed=travel/speed;
+        const step=Math.floor(elapsed/puffPeriod);
+        for(let i=step;i>=Math.max(0,step-17);i--){
+          const age=elapsed-i*puffPeriod, f=age/2.86;
+          if(f>=1)continue;
+          const x=tip-sign*(30+age*speed)+age*8;
+          const y=railY-67*scale-80*Math.pow(f,.74)+3.6*Math.sin(i*3.27+age*3);
+          const r=6+f*43+Math.sin(i*2.37)*3;
+          const alpha=(1-f)**1.48;
+          g.save();
+          g.translate(x,y);
+          g.scale(1.14,1/scale);
+          glow(0,0,r*1.13,.72*alpha,"255,246,227");
+          glow(-r*.39,-r*.32,r*.79,.48*alpha,"255,254,247");
+          glow(r*.55,-r*.17,r*.7,.39*alpha,"245,246,248");
+          g.restore();
         }
-      }
-      steamPuffs=steamPuffs.filter(p=>p.age<p.life);
-      for(const p of steamPuffs){
-        p.age+=dt;p.x-=dt*14;
-        const fraction=p.age/p.life;
-        const y=p.y-70*Math.pow(fraction,.69)+5*Math.sin(1.7*p.age+p.x*.04);
-        const radius=p.radius*(.35+fraction*1.6);
-        const alpha=floors(.83*(1-fraction));
-        const mist=g.createRadialGradient(p.x,y,0,p.x,y,radius);
-        mist.addColorStop(0,`rgba(255,244,232,${alpha})`);
-        mist.addColorStop(.68,`rgba(244,234,227,${alpha*.75})`);
-        mist.addColorStop(1,"rgba(244,234,230,0)");
-        g.fillStyle=mist;g.fillRect(p.x-radius,y-radius,radius*2,radius*2);
       }
       weather(view,time,still);
       if(!still)frame=requestAnimationFrame(draw);
