@@ -1,6 +1,6 @@
 "use client";
 import {useEffect, useState, useMemo} from "react";
-import {Clock3, MapPin, MoveLeft, MoveRight, Radio, TrainFront} from "lucide-react";
+import {Clock3, MapPin, MoveLeft, MoveRight, TrainFront} from "lucide-react";
 import {directions,nextTicket,freshBoard,retainBoard,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
 import {useLandscape} from "../components/useLandscape";
 import {skyLabel} from "../lib/landscape";
@@ -120,8 +120,6 @@ export default function Page(){
   const tickets=(current?.tracks??[null,null]).map(track=>nextTicket(track,now));
   const [first,second]=tickets.map(t=>t?.provisional?undefined:t??undefined);
   const next=useMemo(()=>[first,second],[first?.id,second?.id,first?.at,second?.at,first?.coaches,second?.coaches,first?.trainClass,second?.trainClass,first?.cargo,second?.cargo]);
-  const live=next.some(t=>t?.source==="forecast");
-  const mode=loading?"Checking times":!current?"Rail feed offline":live?"Live estimates":"Timetable";
   return <main>
     <section className="hero">
       {view && <Scene next={next} view={view}/>}
@@ -135,17 +133,11 @@ export default function Page(){
       <h1><span className="topline"><Ornament/>The Bridge Over the<Ornament/></span><span className="title">River Wylye</span></h1>
     </section>
     <section className="board" aria-label="Next trains">
-      <div className="heading">
-        <span className="line"/>
-        <h3>Next over the bridge</h3>
-        <span className="line"/>
-        <div className={"status "+(live?"fresh":"")} role="status"><Radio size={17} aria-hidden="true"/>{mode}</div>
-      </div>
       <div className="tickets">
         {tickets.map((t,i)=><Ticket key={i} i={i} t={t} now={now} loading={loading}/>)}
       </div>
       <div className="estimate-note">
-        <span>{current?"Bridge times are estimates. Train colours are illustrative.":loading?"Checking departures in both directions…":"Waiting to reconnect to the rail feed."}</span>
+        <span role="status">{current?"Bridge times are estimates. Train colours are illustrative.":loading?"Checking departures in both directions…":"Waiting to reconnect to the rail feed."}</span>
         {current&&<span className="source"> {current.providers.join(" + ")} · Updated {londonTime.format(current.checked)}</span>}
       </div>
       <Timetable board={current} now={Math.floor(now/10000)*10000} loading={loading}/>
