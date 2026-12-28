@@ -1,4 +1,5 @@
 
+import {candidates, recentGoods, dayKey, midnight, plusDays, type RttReply} from "../lib/rail";
 import {directions, londonTime, minute, readPaid, readPublic, type Board, type Direction} from "../lib/rail";
 
 const cacheFor=45000;
@@ -18,31 +19,88 @@ async function query(url:URL,token?:string) {
   }
   return response.status===204?{services:[]}:response.json();
 }
-async function direction(d:Direction,now:number,token?:string){
+async function movements(d:Direction,now:number){
+  const url=new URL("https://api.traini.ac/v1/stations/"+d.from+"/activity?limit=50");
+  const events=candidates(await query(url) as Parameters<typeof candidates>[0],d,now);
+  const rows=await Promise.all(events.map(async m=>{
+    const train=new URL("https://api.traini.ac/v1/train");
+    train.searchParams.set("train_id",m.train.id);
+    return recentGoods(m,await query(train) as Parameters<typeof recentGoods>[1],d);
+  }));
+  return rows.filter(t=>t!==undefined);
+}
+async function publicBoard(now:number):Promise<Board>{
   const early=now-25*minute;
-  if(token){
-    const url=new URL("https://data.rtt.io/rtt/location");
-    url.search=new URLSearchParams({code:"gb-nr:"+d.from,filterTo:"gb-nr:"+d.to,
-      detailed:"true",timeFrom:new Date(early).toISOString(),timeWindow:"240"}).toString();
-    try{
-      const rows=readPaid(await query(url,token) as Parameters<typeof readPaid>[0],d,now);
-      if(rows.length)return {rows,provider:"Realtime Trains"};
-    }catch{console.warn("Realtime Trains unavailable for "+d.from)}
-  }
-  const url=new URL("https://api.traini.ac/v1/departures/"+d.from);
-  url.search=new URLSearchParams({calling_at:d.to,from_time:londonTime.format(early)>londonTime.format(now)?"00:00":londonTime.format(early),limit:"12"}).toString();
-  const rows=readPublic(await query(url) as Parameters<typeof readPublic>[0],d,now);
-  return {rows,provider:"Trainiac"};
+  const results=await Promise.all(directions.map(async d=>{
+    const url=new URL("https://api.traini.ac/v1/departures/"+d.from);
+    url.search=new URLSearchParams({calling_at:d.to,from_time:dayKey(early)===dayKey(now)?londonTime.format(early):"00:00",limit:"60"}).toString();
+    const [passengers,goods]=await Promise.allSettled([
+      query(url).then(data=>readPublic(data as Parameters<typeof readPublic>[0],d,now)),
+      movements(d,now)
+    ]);
+    const freight=goods.status==="fulfilled"?goods.value:[];
+    const track=passengers.status==="fulfilled"?[...passengers.value,...freight].sort((a,b)=>a.at-b.at):null;
+    return {track,available:!!track&&goods.status==="fulfilled"};
+  }));
+  const available=results.filter(r=>r.available).length;
+  return {checked:now,providers:results.some(r=>r.track)?["Trainiac"]:[],
+    freight:available===2?"recent":available?"partial":"offline",tracks:results.map(r=>r.track)};
+}
+let session:{token:string;expires:number}|undefined;
+async function access(){
+  const {RTT_TOKEN,RTT_REFRESH_TOKEN}=process.env as {RTT_TOKEN?:string;RTT_REFRESH_TOKEN?:string};
+  if(!RTT_REFRESH_TOKEN)return RTT_TOKEN;
+  if(session && session.expires>Date.now()+60000)return session.token;
+  const data=await query(new URL("https://data.rtt.io/api/get_access_token"),RTT_REFRESH_TOKEN) as {token:string;validUntil:string};
+  session={token:data.token,expires:Date.parse(data.validUntil)};
+  return session.token;
 }
 
-export async function getBoard(){
-  const now=Date.now();
-  if(!last||now-last.checked>=cacheFor){
-    const token=process.env.RTT_TOKEN;
-    const results=await Promise.allSettled(directions.map(d=>direction(d,now,token)));
-    last={checked:now,providers:[...new Set(results.flatMap(r=>r.status==="fulfilled"?[r.value.provider]:[]))],
-      tracks:results.map(r=>r.status==="fulfilled"?r.value.rows:null)};
-    if(!last.providers.length)console.warn("Neither direction could be refreshed");
+const requests:number[]=[];
+async function detailed(now:number,token:string,date?:string):Promise<Board>{
+  const start=date?midnight(date)-40*minute:now-40*minute;
+  const end=date?midnight(plusDays(date,1))+40*minute:start+1439*minute;
+  const times=[start];
+  if(end-start>1439*minute)times.push(start+1438*minute);
+  // Leave capacity for the current board when people browse dates.
+  while(requests.length && requests[0]<=now-minute)requests.shift();
+  if(requests.length+2*times.length>(date?8:10))throw new Error("Please wait a minute");
+  const boards=await Promise.all(directions.map(async d=>{
+    const chunks=await Promise.all(times.map(async time=>{
+      const url=new URL("https://data.rtt.io/gb-nr/location");
+      url.search=new URLSearchParams({code:d.from,detailed:"true",timeFrom:new Date(time).toISOString(),
+        timeWindow:String(Math.min(1439,Math.ceil((end-time)/minute)))}).toString();
+      requests.push(now);
+      return await query(url,token) as RttReply;
+    }));
+    return {...chunks[0],services:chunks.flatMap(c=>c.services)};
+  }));
+  return {checked:now,providers:["Realtime Trains"],freight:"detailed",
+    tracks:directions.map((d,i)=>readPaid(boards[i],d,date?start:now,boards[1-i],end))};
+}
+const dates=new Map<string,Board>();
+const loading=new Map<string,Promise<Board>>();
+async function refresh(now:number,date?:string){
+  let board:Board|undefined;
+  try{
+    const token=await access();
+    if(token)board=await detailed(now,token,date);
+  }catch{console.warn("Detailed timetable unavailable")}
+  if(date){
+    if(!board)throw new Error("Date unavailable");
+    dates.set(date,board);
+  }else{
+    board??=await publicBoard(now);
+    last=board;
   }
-  return last;
+  return board;
+}
+export async function getBoard(date?:string){
+  const now=Date.now();
+  for(const [key,b] of dates)if(now-b.checked>=10*minute)dates.delete(key);
+  if(date && dates.has(date))return dates.get(date)!;
+  if(!date && last && now-last.checked<cacheFor)return last;
+  const key=date||"live";
+  if(!loading.has(key))loading.set(key,refresh(now,date).finally(()=>loading.delete(key)));
+  return loading.get(key)!;
 }

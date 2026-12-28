@@ -143,3 +143,42 @@ export const ChristmasTrain=memo(function ChristmasTrain(){
     <circle cx="712" cy="31" r="4.5" fill="#fffbe4"/>
   </svg>
 });
+
+export const GoodsTrain=memo(function GoodsTrain({reverse,stone,long=false}:{reverse:boolean;stone:boolean;long?:boolean}){
+  const wagons=long?12:3,w=wagons*145+228;
+  return <svg className="railcar" aria-hidden="true" viewBox={`0 -1 ${w} 58`} preserveAspectRatio="xMidYMax meet"
+    style={{transform:reverse?"scaleX(-1)":undefined}}>
+    <path stroke="#222c35" strokeWidth="5" d={`M6 42H${w-10}`}/>
+    {Array.from({length:wagons},(_,i)=><g key={i} transform={`translate(${145*i},0)`}>
+      <Bogie x={16}/><Bogie x={104}/>
+      {stone?<g>
+        <path d="M9 19L26 13 38 12 46 9 63 12 74 10 90 11 104 8 133 19Z" fill="#706456"/>
+        <path d="M10 18L33 14 45 11 50 15 66 14 74 11 98 15 107 10 120 14 131 18Z" fill="#bfb299"/>
+        <path d="M6 17H138L120 40H26Z" stroke="#414040" fill={i%2?"#8a9493":"#627879"}/>
+        <path d="M6 17H138M24 21l10 17m12-17 5 17m20-17v17m23-17-4 17m27-17-9 17" stroke="#cdd0b8" strokeWidth="3"/>
+      </g>:<g>
+        <rect x="6" y="14" width="132" height="27" rx="2" stroke="#3f3430" fill={["#7e4a39","#446068","#a4603a"][i%3]}/>
+        <path d="M8 16H136M9 25H135M9 32H135" stroke="#f4cc98" opacity=".4"/>
+        <path d="M11 15v25l39-25v25m43-25v25l40-25v25M72 15v25" stroke="#332f30" fill="none" strokeWidth="3"/>
+        <rect x="98" y="21" width="17" height="8" fill="#e4d5ae"/>
+      </g>}
+      <path d="M4 42H140" stroke="#273338" strokeWidth="5"/>
+      {!i&&<circle cx="4" cy="37" r="3" fill="#ee5035"/>}
+    </g>)}
+    <g transform={`translate(${145*wagons},0)`}>
+      <Bogie x={26}/><Bogie x={172}/>
+      <path d="M5 41V21L14 6H208L222 22V42Z" fill="#a93f2c" stroke="#3f3032" strokeWidth="2"/>
+      <path d="M9 10L16 3H43L50 0H177L188 4H207L213 10Z" fill="#39454c"/>
+      <path d="M9 12H209M8 36H220" stroke="#ecac57" strokeWidth="2"/>
+      <path d="M6 21L14 9H36V38H5ZM187 9H209L222 21V38H187Z" fill="#efb347"/>
+      <path d="M8 22L15 12H32V24H8ZM191 12H208L219 24H191Z" fill="#233d49"/>
+      <path d="M198 13H205L211 22H204ZM19 13H27L20 23H12Z" fill="#8cabad"/>
+      <path d="M48 17h129v15H48Z" fill="#3e3332"/>
+      <path d="M49 24H177" stroke="#916351" strokeWidth="13" strokeDasharray="2 3"/>
+      <path d="M89 16H139L123 32H73Z" fill="#c25637"/>
+      <path d="M96 19H129L124 23H91ZM89 25H122L118 29H85Z" fill="#f5c76e"/>
+      <path d="M2 42H224M73 48H147" stroke="#212d36" strokeWidth="7"/>
+      <circle cx="219" cy="32" r="4" fill="#fff5b7"/>
+    </g>
+  </svg>
+});

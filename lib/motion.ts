@@ -28,10 +28,10 @@ export function excursion(time:number) {
 
 // The tickets advance 6.5s after the estimated crossing. Even the longest
 // illustrated train must have cleared both ends of the scene before then.
-export function passenger(secondsToGo:number,reverse:boolean,coaches=2) {
-  const length=Math.max(2,Math.min(6,coaches))*coachFraction*width;
+export function passenger(secondsToGo:number,reverse:boolean,coaches=2,freight=false) {
+  const length=span(coaches,freight)*width;
   const sign=reverse?-1:1;
-  const centre=width/2-sign*secondsToGo*350;
+  const centre=width/2-sign*secondsToGo*(freight?205:350);
   const left=centre-length/2;
   const front=centre+sign*(length/2-6);
   const rear=centre-sign*(length/2-6);
@@ -47,4 +47,8 @@ export function stream(progress:number) {
   const x = 627 + 25*Math.sin(2*Math.PI*d) - d*217;
   const half = 18+Math.min(1,d*3)*44;
   return {x,y,half};
+}
+
+export function span(coaches=2,freight=false){
+  return (freight?(12*145+228)/260:Math.max(2,Math.min(6,coaches)))*coachFraction;
 }

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 export const metadata:Metadata={
   title:"The Bridge Over the River Wylye",
-  description:"Watch the next passenger trains approach Sherrington Viaduct from Warminster and Salisbury.",
+  description:"Watch trains approach Sherrington Viaduct and plan a riverside walk with the illustrated timetable.",
   icons:{icon:"/favicon.svg"}
 };
 export default function Root({children}:{children:React.ReactNode}){

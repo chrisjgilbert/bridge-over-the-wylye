@@ -1,9 +1,9 @@
 "use client";
 import { memo, useEffect, useRef, useState } from "react";
-import { ChristmasTrain, Railcar } from "./Trains";
+import { ChristmasTrain, GoodsTrain, Railcar } from "./Trains";
 import type { Crossing } from "../lib/rail";
 
-import { excursion, gear, passenger, speed, puffPeriod, railY, stream, engineScale, engineLength, coachFraction, width, paintingHeight } from "../lib/motion";
+import { excursion, gear, passenger, speed, puffPeriod, railY, stream, engineScale, engineLength, span, width, paintingHeight } from "../lib/motion";
 import { atmosphere } from "./Atmosphere";
 import { illustration, skyLabel, walkDetails, type Landscape } from "../lib/landscape";
 import { OnThePath } from "./OnThePath";
@@ -138,11 +138,11 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
       g.beginPath();g.moveTo(266,0);g.lineTo(1696,0);g.lineTo(1840,326);
       g.lineTo(1870,393);g.lineTo(1870,793);g.lineTo(111,793);
       g.lineTo(111,393);g.lineTo(138,326);g.closePath();g.clip();
-      const passengerNear=!still && state.current.some(t=>t && Math.abs(t.at-clock)<7750);
+      const passengerNear=!still && state.current.some(t=>t && Math.abs(t.at-clock)<(t.cargo?13000:7750));
       state.current.forEach((train,i)=>{
         const car=railcars.children.item(i) as HTMLElement;
         const seconds=train?(train.at-clock)/1000:Infinity;
-        const run=passenger(seconds,i===1,train?.coaches);
+        const run=passenger(seconds,i===1,train?.coaches,!!train?.cargo);
         const visible=!!train && run.visible && !still;
         car.style.visibility=visible?"visible":"hidden";
         if(!visible)return;
@@ -223,7 +223,7 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
       <div className="haze"/>
       <div className="track" style={{height:(railY/paintingHeight*100)+"%"}}>
         <div className="steam" style={{width:engineLength/width*100+"%"}} ref={steam}><ChristmasTrain/></div>
-        <div className="sets" ref={modern}>{next.map((t,i)=><div key={i} className="crossing" style={{width:(Math.max(2,Math.min(6,t?.coaches||2))*coachFraction*100)+"%"}}><Railcar reverse={!!i} count={t?.coaches} trainClass={t?.trainClass} green={t?.operator==="GWR"}/></div>)}</div>
+        <div className="sets" ref={modern}>{next.map((t,i)=><div key={i} className="crossing" style={{width:(span(t?.coaches,!!t?.cargo)*100)+"%"}}>{t?.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"} long/>:<Railcar reverse={!!i} count={t?.coaches} trainClass={t?.trainClass} green={t?.operator==="GWR"}/>}</div>)}</div>
       </div>
       <canvas ref={canvas}/>
     </div>

@@ -299,3 +299,55 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
 }
 @keyframes wings{to{transform:perspective(110px) rotateY(58deg)}}
 @keyframes other-wing{to{transform:perspective(110px) rotateY(-58deg)}}
+
+/* Fold-out timetable */
+.count{gap:.3em}
+.soon{font:700 4.6cqw/1.05 Fraunces,Georgia,serif}
+.estimate-note{text-align:center;font-size:13px;margin:14px auto;color:#d0dce9}
+.timetable{width:100%;max-width:1040px;margin:0 auto 6px}
+.timetable summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;color:var(--gold);font:400 22px Fraunces,Georgia,serif}
+.timetable summary::-webkit-details-marker{display:none}
+.timetable summary:before,.timetable summary:after{content:"";height:1px;background:linear-gradient(to right,transparent,#dcb77b);flex:1}
+.timetable summary:after{transform:rotate(180deg)}
+.timetable[open] .fold{transform:rotate(180deg)}
+.paper{margin:12px auto 20px;background:repeating-linear-gradient(96deg,#ad734207 0 1px,transparent 1px 5px),linear-gradient(102deg,#f6e8cd,#fff8e4 45%,#faeacb);color:var(--ink);padding:clamp(20px,3vw,42px);border-radius:14px;outline:1px solid #bfa172;outline-offset:-7px;color-scheme:light}
+.tt-tools,.tt-tools>div,.tt-tools label,.walk,.from{display:flex;align-items:center}
+.tt-tools{justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tt-tools>div{gap:2px}
+.tt-tools button,.tt-tools label{cursor:pointer;position:relative;gap:7px;background:none;border:0;border-radius:7px;padding:0 13px;min-height:42px;font:700 15px DM,Arial,sans-serif;color:#3b514d}
+.tt-tools button[aria-pressed=true],.tt-tools .picked{background:#145347;color:#fff6e0;box-shadow:inset 0 0 0 2px #145347,inset 0 0 0 3px #dfc78c7d}
+.tt-tools button:hover:not([aria-pressed=true]),.tt-tools label:hover:not(.picked){background:#efdfbb}
+.tt-tools label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.tt-tools input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.tt-tools label:focus-within,.timetable button:focus-visible,.timetable summary:focus-visible{outline:3px solid #c78b26;outline-offset:2px}
+.paper h4{text-align:center;font:700 clamp(22px,3vw,32px) Fraunces,Georgia,serif;letter-spacing:-.035em;margin:20px 0 12px}
+.walk{margin:18px auto 12px;padding:13px 20px;gap:16px;justify-content:center;background:#dee6cc;color:#174a3b;border-radius:7px}
+.walk strong,.walk b,.place strong,.when time{font:700 21px/1.2 Fraunces,Georgia,serif}
+.walk p{font-size:14px;margin-top:2px}
+.walk b{margin-left:auto}
+.tt-note,.tt-info{text-align:center;color:#5d5448;font-size:14px;line-height:1.5;margin:14px 0}
+.tt-info strong{display:block;font-size:16px;padding-top:10px}
+.tt-note{margin:16px 0 0;font-size:12px}
+.running{padding:0;list-style:none;border-block:3px double #ad9060;margin:0}
+.running li{display:grid;grid-template-columns:80px minmax(80px,18%) 1fr 172px;align-items:center;column-gap:3%;padding:14px 2%;font-variant-numeric:tabular-nums}
+.running li+li{border-top:1px dashed #bda980}
+.running .goods{background:#f2d8ab80;color:#783816}
+.running small{display:block;font-size:14px;color:#4d5556;margin-top:3px}
+.when{text-align:center}
+.when time{font:700 23px DM,Arial,sans-serif}
+.from{font-size:15px;font-weight:bold;gap:8px;color:#145947}
+.from.west{color:#913d32}
+.from svg{width:21px}
+.place{overflow-wrap:anywhere}
+.little{border-bottom:1px solid #787560}
+@media(max-width:740px){
+  .timetable{max-width:530px}.timetable summary{font-size:20px;gap:8px}
+  .estimate-note{font-size:12px}.paper{padding:19px 15px}.tt-tools{justify-content:center;gap:4px}
+  .tt-tools button,.tt-tools label{font-size:13px;padding-inline:8px;gap:4px}
+  .paper h4{margin-top:13px}.walk{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:12px}
+  .walk svg{grid-row:1/3}.walk b{margin:0}.walk strong,.walk b,.place strong{font-size:18px}
+  .running li{grid-template-columns:54px minmax(0,1fr) 23%;gap:3px 4%;padding:13px 0}
+  .when{grid-row:1/3}.when time{font-size:18px}.running small,.from,.walk p,.tt-info{font-size:13px}
+  .little{grid-row:1/3;grid-column:3}.from{grid-column:2;gap:5px;font-size:12px}.from svg{width:16px;height:17px}
+  .tt-tools label svg{display:none}
+}

@@ -9,6 +9,8 @@ export type Crossing = {
   at: number;
   dest: string;
   operator: string;
+  cargo?: "goods" | "stone";
+  provisional?: boolean;
   coaches?: number;
   trainClass?: string;
   source: "forecast" | "timetable" | "demo";
@@ -16,6 +18,7 @@ export type Crossing = {
 export type Board = {
   checked: number;
   providers: string[];
+  freight?: "detailed" | "recent" | "partial" | "offline";
   tracks: (Crossing[] | null)[];
 };
 export const minute = 60000;
@@ -51,11 +54,11 @@ function usable(t?:Reading) {
 function operator(code?:string, name?:string){
   return code==="GW"||name==="Great Western Railway" ? "GWR" : name || code || "Passenger";
 }
-function tidy(items:Crossing[],now:number){
+function tidy(items:Crossing[],now:number,until=now+1440*minute){
   const seen=new Set<string>();
-  return items.filter(s=>s.at>=now-6500 && s.at<now+24*60*minute && s.dest)
+  return items.filter(s=>s.at>=now-hold(s) && s.at<until && s.dest)
     .sort((a,b)=>a.at-b.at)
-    .filter(s=>{if(seen.has(s.id))return false; seen.add(s.id);return true;}).slice(0,6);
+    .filter(s=>{if(seen.has(s.id))return false; seen.add(s.id);return true;});
 }
 export function readPublic(reply:Reply, d:Direction, now:number) {
   if(reply.type!=="ok"||!Array.isArray(reply.data)||!(Math.abs(now-Date.parse(reply.generated_at))<4*minute))
@@ -80,39 +83,110 @@ export function readPublic(reply:Reply, d:Direction, now:number) {
   return tidy(items,now);
 }
 
-// Realtime Trains NG optional detailed entitlements. Only expose the relevant
-// passenger information, and only use an allocation valid at this location.
+export const hold=(t:Crossing)=>t.cargo?13000:6500;
+const localDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/London"});
+export const dayKey=(ts:number)=>localDate.format(ts);
+export const plusDays=(date:string,n:number)=>new Date(Date.parse(date+"T12:00Z")+n*86400000).toISOString().slice(0,10);
+export const midnight=(day:string)=>{
+  const utc=Date.parse(day+"T00:00Z");
+  return utc-(londonTime.format(utc)==="01:00"?60*minute:0);
+};
+
+// Exclude empty coaching stock, light engines and engineering moves like 6Q.
+const freightCode=(code="")=>/^[4678][A-PR-Z][0-9]{2}$/.test(code);
+function goods(id:string,at:number,dest:string,origin:string,reported:boolean):Crossing{
+  const stone=/whatley|merehead|aggregate|hanson|foster yeoman/i.test(origin+" "+dest);
+  return {id,at,dest:dest.replace(/\s*\(?(?:flhh|fhh|gbrf|dbs)\)?$/i,"").trim(),
+    operator:stone?"Stone train":"Goods train",cargo:stone?"stone":"goods",
+    source:reported?"forecast":"timetable",provisional:!reported};
+}
+
+type Movement={train:{id:string;headcode:string};location:{crs?:string};event:string;time:Reading;off_route:boolean};
+type Activity={type:string;generated_at:string;live_data?:{type:string};data:Movement[]};
+type Run={type:string;data:{train:{id:string};origin?:{name:string};destination?:{name:string};
+  progress:{type:string;last_report?:{off_route?:boolean;location?:{name?:string;crs?:string}}}}[]};
+const freightMinutes=(d:Direction)=>d.from==="WMN"?9:18;
+
+export function candidates(reply:Activity,d:Direction,now:number){
+  if(reply.type!=="ok" || reply.live_data?.type!=="arriving" || !Array.isArray(reply.data) ||
+     !(Math.abs(now-Date.parse(reply.generated_at))<4*minute))throw new Error("No fresh movement reports");
+  return reply.data.filter(m=>{
+    const age=now-Date.parse(m.time?.estimate?.at||"");
+    return m.location?.crs===d.from && m.event==="departure" && !m.off_route &&
+      m.time?.estimate?.type==="actual" && age>=0 && age<=freightMinutes(d)*minute+13000 &&
+      m.train?.id && freightCode(m.train.headcode);
+  }).slice(0,3);
+}
+
+// Require an actual departure and known end points on opposite sides.
+export function recentGoods(m:Movement,run:Run,d:Direction){
+  const train=run.type==="ok" && run.data?.find(t=>t.train.id===m.train.id);
+  if(!train || train.progress.type!=="running" || train.progress.last_report?.off_route)return;
+  const origin=train.origin?.name||"",dest=train.destination?.name||"";
+  const [west,east]=d.from==="WMN"?[origin,dest]:[dest,origin];
+  if(!/^(westbury|whatley|merehead|frome|fairwood)/i.test(west) ||
+     !/^(eastleigh|fareham|salisbury|botley|southampton|ardingly|portsmouth|chichester|romsey)/i.test(east))return;
+  const last=train.progress.last_report?.location;
+  if(last?.crs===d.to || (d.from==="WMN"?/wishford|wilton|wylye/i:/upton lovell|warminster/i).test(last?.name||""))return;
+  return goods(m.train.id,Date.parse(m.time.estimate!.at!)+freightMinutes(d)*minute,dest,origin,true);
+}
+
 type Allocation={allocationIndex?:number;leadingClass?:string;passengerVehicles?:number;
   allocationItems?:{stockType?:string;identity?:string;identitySuppressed?:boolean}[]};
-type RttReply = { systemStatus?:{rttCore?:string}; services: {
-  scheduleMetadata:{uniqueIdentity:string;operator?:{code:string;name:string};modeType:string;inPassengerService?:boolean;allocations?:Allocation[]|Record<string,Allocation>};
-  temporalData:{displayAs?:string;departure?:{scheduleInternal?:string;scheduleAdvertised?:string;realtimeActual?:string;realtimeForecast?:string;isCancelled?:boolean}};
+type Timing={scheduleInternal?:string;scheduleAdvertised?:string;realtimeActual?:string;realtimeForecast?:string;isCancelled?:boolean};
+export type RttReply = { systemStatus?:{rttCore?:string}; services: {
+  scheduleMetadata:{uniqueIdentity:string;trainReportingIdentity?:string;stpIndicator?:string;operator?:{code:string;name:string};modeType:string;inPassengerService?:boolean;allocations?:Allocation[]|Record<string,Allocation>};
+  temporalData:{displayAs?:string;departure?:Timing;arrival?:Timing;pass?:Timing};
+  origin?:{location:{description:string}}[];
   destination:{location:{description:string}}[];
   locationMetadata?:{allocationIndex?:number;numberOfVehicles?:number}
 }[] };
-export function readPaid(reply:RttReply,d:Direction,now:number){
+const planned=(t?:Timing)=>Date.parse(t?.scheduleInternal||t?.scheduleAdvertised||"");
+function excluded(s:RttReply["services"][number]){
+  return s.scheduleMetadata?.modeType!=="TRAIN" ||
+    ["CAN","VCN"].includes(s.scheduleMetadata.stpIndicator||"") ||
+    ["CANCELLED","DIVERTED"].includes(s.temporalData?.displayAs||"");
+}
+
+// Join both station boards by dated service identity, including non-stop passes.
+export function readPaid(reply:RttReply,d:Direction,now:number,other?:RttReply,until?:number){
   if(!Array.isArray(reply.services))throw new Error("No service list");
+  const ends=new Map(other?.services.map(s=>[s.scheduleMetadata.uniqueIdentity,s]));
   const items:Crossing[]=[];
   for(const s of reply.services){
-    const meta=s.scheduleMetadata, times=s.temporalData, dep=times?.departure;
-    if(!dep||dep.isCancelled||["CANCELLED","DIVERTED","TERMINATES"].includes(times.displayAs||"")||
-      meta?.modeType!=="TRAIN"||meta.inPassengerService===false)continue;
+    const meta=s.scheduleMetadata, times=s.temporalData, dep=times?.pass||times?.departure;
+    if(!dep||dep.isCancelled||times.displayAs==="TERMINATES"||excluded(s)||!meta.uniqueIdentity)continue;
+    const end=ends.get(meta.uniqueIdentity);
+    const arr=end?.temporalData.pass||end?.temporalData.arrival;
+    if(other && (!end || excluded(end) || !arr || arr.isCancelled || arr.realtimeActual ||
+      !(planned(arr)>planned(dep) && planned(arr)-planned(dep)<90*minute)))continue;
+    const live=reply.systemStatus?.rttCore!=="SCHEDULE_ONLY";
+    const time=live?(dep.realtimeActual||dep.realtimeForecast):undefined;
+    const dest=s.destination?.map(x=>x.location?.description).filter(Boolean).join(" & ");
+    if(!dest)continue;
+    if(meta.inPassengerService===false){
+      if(!arr || !freightCode(meta.trainReportingIdentity))continue;
+      const span=planned(arr)-planned(dep);
+      const offset=span>=16*minute && span<=45*minute ? span*(d.from==="WMN" ? .34 : .66) : freightMinutes(d)*minute;
+      const at=(time?Date.parse(time):planned(dep))+Math.round(offset);
+      items.push(goods(meta.uniqueIdentity,at,dest,s.origin?.[0]?.location?.description||"",!!(live&&dep.realtimeActual)));
+      continue;
+    }
+    if(meta.inPassengerService!==true && (times.pass||meta.trainReportingIdentity))continue;
     const allocs=Object.values(meta.allocations||{});
     const alloc=allocs.find(a=>a?.allocationIndex!=null&&a.allocationIndex===s.locationMetadata?.allocationIndex)
       || (allocs.length===1?allocs[0]:undefined);
     const unit=alloc?.allocationItems?.find(i=>i.stockType==="UNIT"&&!i.identitySuppressed&&/^\d{6}$/.test(String(i.identity)));
     const cls=String(alloc?.leadingClass||String(unit?.identity||"").slice(0,3));
-    const time=dep.realtimeActual||dep.realtimeForecast;
-    const dest=s.destination?.map(x=>x.location?.description).filter(Boolean).join(" & ");
     items.push({
       id:meta.uniqueIdentity, dest, operator:operator(meta.operator?.code,meta.operator?.name),
-      at:crossing(d,time||dep.scheduleInternal||dep.scheduleAdvertised||""),
+      at:crossing(d,time||dep.scheduleInternal||dep.scheduleAdvertised||"",time?arr?.realtimeForecast:arr?.scheduleInternal),
       source:time&&reply.systemStatus?.rttCore!=="SCHEDULE_ONLY"?"forecast":"timetable",
       coaches:s.locationMetadata?.numberOfVehicles||alloc?.passengerVehicles||undefined,
       trainClass:/^\d{2,3}$/.test(cls)?cls:undefined
     });
   }
-  return tidy(items,now);
+  return tidy(items,now,until);
 }
 
 export function example(now:number,epoch:number) {
@@ -128,4 +202,22 @@ export function example(now:number,epoch:number) {
     const first=Math.max(0,Math.ceil((now-epoch-(i?83000:28000)-6500)/cycle));
     return [sample(i,first),sample(i,first+1)];
   });
+}
+
+// Leave five minutes either side of crossings within a daylight walk.
+export function walk(rows:{at:number;cargo?:string;provisional?:boolean}[],now:number,sunrise:number,sunset:number){
+  const m=minute,earliest=Math.ceil(Math.max(sunrise,now)/m)*m;
+  const trains=rows.filter(t=>!t.provisional && t.at>=earliest+5*m && t.at<=sunset-5*m);
+  let best,score=0;
+  for(const first of trains){
+    const start=Math.min(Math.floor(first.at/m)*m-5*m,Math.floor(sunset/m)*m-45*m);
+    if(start<earliest)continue;
+    const group=trains.filter(t=>t.at>=start+5*m && t.at<=start+40*m);
+    const goods=group.filter(t=>t.cargo).length;
+    if(group.length>=2 && group.length+goods*1.5>score){
+      best={start,end:start+45*m,count:group.length,goods};
+      score=group.length+goods*1.5;
+    }
+  }
+  return best;
 }

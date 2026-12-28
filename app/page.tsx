@@ -1,28 +1,29 @@
 "use client";
 import {useEffect, useState, useMemo} from "react";
 import {Clock3, MapPin, MoveLeft, MoveRight, Radio, TrainFront} from "lucide-react";
-import {directions,example,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
+import {directions,hold,example,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
 import {useLandscape} from "../components/useLandscape";
 import {skyLabel} from "../lib/landscape";
 import {ScenePicker} from "../components/ScenePicker";
 import {Scene} from "../components/Scene";
-import {Railcar} from "../components/Trains";
+import {Timetable} from "../components/Timetable";
+import {GoodsTrain,Railcar} from "../components/Trains";
 
 function Ornament(){
   return <svg viewBox="0 0 120 20" aria-hidden="true"><path d="M0 10L84 9v2ZM90 10l4-3 4 3-4 3Zm19-10q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10Z" fill="currentColor"/></svg>
 }
 function Countdown({train,now}:{train:Crossing;now:number}){
-  const left=Math.ceil((train.at-now)/1000);
-  const hour=left>=3600;
-  const m=Math.floor(left/(hour?3600:60));
-  const s=Math.floor(left/(hour?60:1))%60;
+  const left=train.at-now;
+  const minutes=Math.ceil(left/60000);
+  const hours=Math.floor(minutes/60);
   return <div className="stub">
     <span className="caps">{left>0?"At bridge in":"At bridge"}</span>
-    {left>0?<div className="count" aria-label={m+(hour?" hours ":" minutes ")+s+(hour?" minutes":" seconds")}>
-      <div>{String(m).padStart(2,"0")}<small>{hour?"hrs":"min"}</small></div>
-      <span className="colon">:</span>
-      <div>{String(s).padStart(2,"0")}<small>{hour?"min":"sec"}</small></div>
-    </div>:<strong className="now">Look out!</strong>}
+    {left<=0?<strong className="now">Look out!</strong>:left<60000?
+      <strong className="soon">Less than<br/>a minute</strong>:
+      <div className="count">
+        {hours>0&&<div>{hours}<small>{hours===1?"hr":"hrs"}</small></div>}
+        {(!hours||minutes%60!==0)&&<div>{minutes%60}<small>min</small></div>}
+      </div>}
     <span className="due"><Clock3 aria-hidden="true" size={15} strokeWidth={2}/> {train.source==="timetable"?"Due":"Est."} {londonTime.format(train.at)}</span>
   </div>
 }
@@ -32,8 +33,8 @@ function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;l
   const cls=t?.trainClass;
   const arrow=i?<MoveLeft size={23} strokeWidth={2.2}/>:<MoveRight size={23} strokeWidth={2.2}/>;
   const type=cls==="158"?"Class 158 Sprinter":cls==="166"?"Class 166 Turbo":cls==="165"?"Class 165 Turbo":cls?"Class "+cls:"Passenger train";
-  const description=t?[t.operator,type,t.coaches?t.coaches+(t.coaches===1?" coach":" coaches"):null].filter(Boolean).join("  ·  "):"";
-  const dest=t?shortName(t.dest):"";
+  const description=t?.cargo?"To "+shortName(t.dest):t?[t.operator,type,t.coaches?t.coaches+(t.coaches===1?" coach":" coaches"):null].filter(Boolean).join("  ·  "):"";
+  const dest=t?.cargo?t.operator:t?shortName(t.dest):"";
   const green=t?.operator==="GWR";
   return <article className={"ticket "+(i?"berry":"pine")} aria-label={"Next train from "+directions[i].label}>
     <div className="stock">
@@ -41,8 +42,8 @@ function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;l
         <div className="direction caps"><b aria-hidden="true">{arrow}</b>From {directions[i].label}</div>
         {t?<div key={t.id} className="enter">
           <h2 className={dest.length>20?"long":dest.length>16?"medium":""}>{dest}</h2>
-          <div className="portrait" role="img" aria-label={(green?"Illustration in GWR green":"Illustrative passenger train")+(t.coaches?", "+t.coaches+" coaches":"")}>
-            <Railcar green={green} reverse={!!i} trainClass={cls} count={t.coaches||2}/>
+          <div className="portrait" role="img" aria-label={t?.cargo?t.operator:(green?"Illustration in GWR green":"Illustrative passenger train")+(t.coaches?", "+t.coaches+" coaches":"")}>
+            {t.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"}/>:<Railcar green={green} reverse={!!i} trainClass={cls} count={t.coaches||2}/>}
           </div>
           <p>{description}</p>
         </div>:<div className="waiting">
@@ -96,9 +97,9 @@ export default function Page(){
   const current=data&&now-data.checked<180000?data:null;
   const demo=!!start&&!current&&!everConnected;
   const loading=!start&&!current&&!everConnected;
-  const tracks=current?current.tracks.map(list=>list?list.filter(t=>t.at+6500>now):null):demo?example(now,start):[null,null];
+  const tracks=current?current.tracks.map(list=>list?list.filter(t=>!t.provisional&&t.at+hold(t)>now):null):demo?example(now,start):[null,null];
   const first=tracks[0]?.[0],second=tracks[1]?.[0];
-  const next=useMemo(()=>[first,second],[first?.id,second?.id,first?.at,second?.at,first?.coaches,second?.coaches,first?.trainClass,second?.trainClass]);
+  const next=useMemo(()=>[first,second],[first?.id,second?.id,first?.at,second?.at,first?.coaches,second?.coaches,first?.trainClass,second?.trainClass,first?.cargo,second?.cargo]);
   const live=next.some(t=>t?.source==="forecast");
   const mode=demo?"Demo timetable":loading?"Checking times":!current?"Rail feed offline":live?"Live estimates":"Timetable";
   return <main>
@@ -127,8 +128,10 @@ export default function Page(){
         <span>{demo?"Live feed unavailable. These are example journeys.":current?"Bridge times are estimates. Train colours are illustrative.":loading?"Checking departures in both directions…":"Waiting to reconnect to the rail feed."}</span>
         {current&&<span className="source"> {current.providers.join(" + ")} · Updated {londonTime.format(current.checked)}</span>}
       </div>
+      <Timetable board={current} now={Math.floor(now/10000)*10000} loading={loading}/>
       <footer>
         <div className="credits">
+          {current?.providers.includes("Realtime Trains")&&<a href="https://www.realtimetrains.co.uk/">Realtime Trains</a>}
           <span>Data © Network Rail and Rail Delivery Group</span>
           {view?.preview ? <span className="preview">{view.season} · {skyLabel(view.sky,view.period)} · {view.period} preview · <a href="/" onClick={e=>{e.preventDefault();choose(null);window.scrollTo({top:0})}}>Back to local weather</a></span> :
             view?.report ? <span>Weather · {skyLabel(view.sky,view.period)} via <a href={view.report==="MET Norway"?"https://api.met.no/":"https://open-meteo.com/"}>{view.report}</a></span> : null}

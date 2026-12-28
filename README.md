@@ -3,7 +3,7 @@
 [Watch the live board](https://bridgeoverthewylye.com)
 
 A read-only, illustrated train board for Sherrington Viaduct in Wiltshire.
-Two railway tickets count down to the next passenger service from Warminster
+Two railway tickets count down to the next passenger or reported goods service from Warminster
 and Salisbury. The little steam train is decorative and travels both ways between services. The modern trains
 appear near the predicted crossing time. Reduced motion follows the device setting.
 
@@ -68,6 +68,29 @@ Open http://localhost:3000. For a production build run `npm run build` and
 Cloudflare Worker, with the same React components and forecasting logic.
 Publishing on GitHub does not deploy anything to the hosted site.
 
+## Train timetable
+
+Expand the timetable below the tickets to see both directions in time order.
+The free board shows upcoming passenger trains within a rolling 24 hours.
+Tomorrow is a partial view. A 45-minute daylight walk is suggested for a
+cluster of two or more trains with five minutes to spare on either side.
+The tickets round up to whole minutes. The clock still shows local seconds.
+
+Trainiac station activity and individual train reports let us recognise a
+subset of already moving goods trains. We check for an actual departure,
+a compatible reporting number, a running train and known endpoints either
+side of the bridge. Coverage is incomplete. The route and times are inferred.
+Allow roughly 9 minutes from Warminster or 18 from Salisbury for goods.
+Quarry and aggregate locations suggest stone traffic, including empty returns.
+The number of wagons, colours and loads in the drawing are illustrative.
+
+With detailed Realtime Trains access, the server matches dated service IDs
+and working times at both stations, including non-stopping passes. The next
+seven days can be browsed. Unconfirmed goods paths are marked planned and
+excluded from the countdown and walk suggestion until an actual report.
+If detailed access fails, the current board falls back to Trainiac.
+No API key is needed for the basic board.
+
 ## How the estimates work
 
 - `lib/rail.ts` filters for direct passenger trains calling at both WMN and SAL.
@@ -83,6 +106,7 @@ Publishing on GitHub does not deploy anything to the hosted site.
   If an established feed drops, live estimates are withdrawn.
 - To try detailed mode with a [Realtime Trains NG](https://api-portal.rtt.io/)
   access token, set the server-only environment variable `RTT_TOKEN` and restart.
+  For a refresh token use `RTT_REFRESH_TOKEN` instead.
   An eligible token may supply the leading class and number of coaches. The exact
   paint scheme is unknown. The drawings show representative liveries.
   Never put tokens in the source, client environment or an issue.

@@ -1,0 +1,84 @@
+"use client";
+import {memo,useEffect,useState} from "react";
+import {CalendarDays,ChevronDown,Footprints,MoveLeft,MoveRight} from "lucide-react";
+import {dayKey,plusDays,directions,londonTime,shortName,walk,type Board} from "../lib/rail";
+import {daylight} from "../lib/landscape";
+import {GoodsTrain,Railcar} from "./Trains";
+
+const heading=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long"});
+
+export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|null;now:number;loading:boolean}){
+  const [open,setOpen]=useState(false);
+  const [goods,setGoods]=useState(false);
+  const [choice,setChoice]=useState("");
+  const [remote,setRemote]=useState<{day:string;data:Board|null}|null>(null);
+  const today=dayKey(now),tomorrow=plusDays(today,1);
+  const day=choice>=today?choice:today;
+  const future=day!==today && board?.freight==="detailed";
+  const results=future?(remote?.day===day?remote.data:undefined):board;
+  useEffect(()=>{
+    if(!future||!open)return;
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),12000);
+    let current=true;
+    setRemote(null);
+    fetch("/api/crossings?date="+day,{signal:controller.signal}).then(async r=>{
+      if(!r.ok)throw new Error();
+      const data=await r.json() as Board;
+      if(current)setRemote({day,data});
+    }).catch(()=>{if(current)setRemote({day,data:null})});
+    return ()=>{current=false;clearTimeout(timeout);controller.abort()};
+  },[future,day,open]);
+  const all=results?.tracks.flatMap((track,i)=>(track||[]).filter(t=>t.at>=now && dayKey(t.at)===day)
+    .map(t=>({...t,i}))).sort((a,b)=>a.at-b.at)||[];
+  const trains=goods?all.filter(t=>t.cargo):all;
+  const noon=Date.parse(day+"T12:00Z");
+  const {sunrise,sunset}=daylight(noon);
+  const slot=walk(all,now,sunrise,sunset);
+  const partial=results?.tracks.some(t=>t===null);
+  const rolling=day>today&&!future;
+  return <details className="timetable" onToggle={ev=>setOpen(ev.currentTarget.open)}>
+    <summary><CalendarDays size={20}/> Train timetable <ChevronDown className="fold" size={19}/></summary>
+    {open&&<div className="paper">
+      <div className="tt-tools">
+        <div role="group" aria-label="Timetable date">
+          <button aria-pressed={day===today} onClick={()=>setChoice("")}>Today</button>
+          <button aria-pressed={day===tomorrow} onClick={()=>setChoice(tomorrow)}>Tomorrow</button>
+          {board?.freight==="detailed"&&<label className={day>tomorrow?"picked":""}><CalendarDays size={17}/>Pick a date
+            <input aria-label="Pick a date" type="date" min={today} max={plusDays(today,7)} value={day}
+              onChange={e=>{const v=e.target.value;if(v>=today&&v<=plusDays(today,7))setChoice(v)}}/>
+          </label>}
+        </div>
+        <div role="group" aria-label="Train type">
+          <button aria-pressed={!goods} onClick={()=>setGoods(false)}>All trains</button>
+          <button aria-pressed={goods} onClick={()=>setGoods(true)}>Goods trains</button>
+        </div>
+      </div>
+      <h4>{heading.format(noon)}</h4>
+      {!goods && slot && !partial && <div className="walk">
+        <Footprints aria-hidden="true" size={27}/>
+        <div><strong>A good time for a walk</strong>
+        <p>{slot.count} trains expected{slot.goods?", including "+(slot.goods===1?"a goods train":slot.goods+" goods trains"):""}.</p></div>
+        <b>{londonTime.format(slot.start)} – {londonTime.format(slot.end)}</b>
+      </div>}
+      <div className="tt-info" role="status">
+        {loading||results===undefined?"Checking times…":!results?"Timetable unavailable. Please try again shortly.":<>
+          {partial&&"One direction is unavailable. "}
+          {rolling&&"Only services within the next 24 hours can appear here. "}
+          {results.freight==="detailed"?"Planned goods trains may not run.":results.freight==="offline"?"Goods train reports are unavailable.":results.freight==="partial"?"Some goods train reports are unavailable.":"Goods trains appear only after a matching local movement report."}
+          {trains.length===0&&<strong>{goods?rolling?"No advance goods times available.":"No goods trains reported for this date.":rolling?"Tomorrow’s times aren’t available yet.":"No more trains listed for this day."}</strong>}
+        </>}
+      </div>
+      {trains.length>0&&<ol className="running">
+        {trains.map(t=><li key={t.i+t.id} className={t.cargo?"goods":""}>
+          <div className="when"><time>{londonTime.format(t.at)}</time><small>{t.provisional?"Planned":t.source==="forecast"?"Est.":"Due"}</small></div>
+          <div className="little">{t.cargo?<GoodsTrain reverse={!!t.i} stone={t.cargo==="stone"}/>:<Railcar green={t.operator==="GWR"} count={2} reverse={!!t.i} trainClass={t.trainClass}/>}</div>
+          <div className="place"><strong>{shortName(t.dest)}</strong>
+            <small>{t.operator}{!!t.coaches&&" · "+t.coaches+(t.coaches===1?" coach":" coaches")}</small></div>
+          <div className={"from "+(t.i?"west":"")}>{t.i?<MoveLeft/>:<MoveRight/>}From {directions[t.i].label}</div>
+        </li>)}
+      </ol>}
+      <div className="tt-note">Estimated bridge times in local time · {results?.providers.join(" + ")||"No data"}</div>
+    </div>}
+  </details>
+});
