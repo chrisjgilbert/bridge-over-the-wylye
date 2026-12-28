@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {directions,minute,candidates,recentGoods,readPaid,readPublic,dayKey,midnight,plusDays,walk} from "../lib/rail.ts";
+import {directions,minute,candidates,recentGoods,readPaid,readPublic,dayKey,midnight,plusDays,walk,timetableRows,boardCacheMs,freshBoard} from "../lib/rail.ts";
 import {passenger} from "../lib/motion.ts";
 
 const [east,west]=directions;
@@ -26,6 +26,22 @@ function service(n,code="6V97",extra={}){
     temporalData:{pass:{scheduleInternal:iso(n),...extra}},destination:[{location:{description:"Merehead Quarry"}}]};
 }
 const pair=(a,b)=>readPaid({services:[a]},west,now,{services:[b]});
+test("Group identical planned freight rows without merging actual trains or other destinations",()=>{
+  const plan={at:now,id:"a",dest:"Eastleigh East Yard",cargo:"goods",provisional:true};
+  const rows=[plan,{...plan,id:"b",at:now+59000},{...plan,id:"c",dest:"Westbury"},
+    {...plan,id:"d",at:now+minute},{...plan,id:"e",cargo:"stone"},
+    {...plan,id:"f",provisional:false},{...plan,id:"g",provisional:false}];
+  assert.deepEqual(timetableRows(rows).map(r=>r.id),["a","c","d","e","f","g"]);
+  assert.equal(timetableRows([plan]).length,1);
+});
+test("Allow one polling interval after cache expiry and reject stale reports",()=>{
+  for(const freight of ["detailed","recent"]){
+    const b={freight,checked:now};
+    assert.ok(freshBoard(b,now+boardCacheMs(b)+50000));
+    assert.ok(!freshBoard(b,now+(freight==="detailed"?5:3)*minute));
+  }
+  assert.ok(2*86400000/boardCacheMs({freight:"detailed"})<900);
+});
 test("Require an actual pass for a countdown. Match train, direction and both stations.",()=>{
   const a=service(4),b=service(30);
   assert.equal(pair(a,b)[0].provisional,true);

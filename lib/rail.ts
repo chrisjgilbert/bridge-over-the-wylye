@@ -22,6 +22,24 @@ export type Board = {
   tracks: (Crossing[] | null)[];
 };
 export const minute = 60000;
+// Two station requests per update. A continuously warm cache uses at most
+// 864 scheduled station calls a day, leaving headroom for browsing dates.
+export const boardCacheMs=(board:Board)=>board.freight==="detailed"?200_000:45_000;
+export const freshBoard=(board:Board,now:number)=>
+  Math.abs(now-board.checked)<(board.freight==="detailed"?5:3)*minute;
+
+// Different freight paths can look identical to a visitor. Group only in
+// the timetable, after filtering by date and direction. Keep live IDs intact.
+export function timetableRows(track:Crossing[]){
+  const plans=new Set<string>();
+  return track.filter(t=>{
+    if(!t.provisional || !t.cargo)return true;
+    const key=[Math.floor(t.at/minute),t.cargo,t.dest].join("|");
+    if(plans.has(key))return false;
+    plans.add(key);
+    return true;
+  });
+}
 export const londonTime = new Intl.DateTimeFormat("en-GB", {
   timeZone:"Europe/London", hour:"2-digit", minute:"2-digit", hourCycle:"h23"
 });

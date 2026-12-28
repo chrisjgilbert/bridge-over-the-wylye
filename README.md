@@ -91,6 +91,11 @@ With detailed Realtime Trains access, the server matches dated service IDs
 and working times at both stations, including non-stopping passes. The next
 seven days can be browsed. Unconfirmed goods paths are marked planned and
 excluded from the countdown and walk suggestion until an actual report.
+The timetable shows one row for planned paths with the same direction,
+destination, cargo type and estimated minute. Reported trains stay separate.
+The detailed board reuses results for 200 seconds and stops displaying a
+report after five minutes. Date lookups are cached separately. These caches
+reduce API use, but multiple Worker instances can still share the same quota.
 If detailed access fails, the current board falls back to Trainiac.
 No API key is needed for the basic board.
 

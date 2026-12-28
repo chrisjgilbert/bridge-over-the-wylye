@@ -1,7 +1,7 @@
 "use client";
 import {memo,useEffect,useState} from "react";
 import {CalendarDays,ChevronDown,Footprints,MoveLeft,MoveRight} from "lucide-react";
-import {dayKey,plusDays,directions,londonTime,shortName,walk,type Board} from "../lib/rail";
+import {dayKey,plusDays,directions,londonTime,shortName,timetableRows,walk,type Board} from "../lib/rail";
 import {GoodsTrain,Railcar} from "./Trains";
 
 const heading=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long"});
@@ -28,7 +28,7 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
     }).catch(()=>{if(current)setRemote({day,data:null})});
     return ()=>{current=false;clearTimeout(timeout);controller.abort()};
   },[future,day,open]);
-  const all=results?.tracks.flatMap((track,i)=>(track||[]).filter(t=>t.at>=now && dayKey(t.at)===day)
+  const all=results?.tracks.flatMap((track,i)=>timetableRows((track||[]).filter(t=>t.at>=now && dayKey(t.at)===day))
     .map(t=>({...t,i}))).sort((a,b)=>a.at-b.at)||[];
   const trains=goods?all.filter(t=>t.cargo):all;
   const noon=Date.parse(day+"T12:00Z");

@@ -1,7 +1,7 @@
 "use client";
 import {useEffect, useState, useMemo} from "react";
 import {Clock3, MapPin, MoveLeft, MoveRight, Radio, TrainFront} from "lucide-react";
-import {directions,hold,example,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
+import {directions,hold,example,freshBoard,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
 import {useLandscape} from "../components/useLandscape";
 import {skyLabel} from "../lib/landscape";
 import {ScenePicker} from "../components/ScenePicker";
@@ -76,7 +76,7 @@ export default function Page(){
         const answer=await fetch("/api/crossings",{signal:AbortSignal.timeout(11500)});
         if(answer.ok){
           const json=await answer.json() as Board;
-          if(json.tracks?.length===2&&json.providers?.length&&Math.abs(json.checked-Date.now())<180000)latest=json;
+          if(json.tracks?.length===2&&json.providers?.length&&freshBoard(json,Date.now()))latest=json;
         }
       }catch{/* A marking on the board distinguishes the storybook fallback. */}
       busy=false;
@@ -94,7 +94,7 @@ export default function Page(){
     document.addEventListener("visibilitychange",wake);
     return ()=>{closed=true;clearInterval(interval);clearInterval(poll);document.removeEventListener("visibilitychange",wake)};
   },[]);
-  const current=data&&now-data.checked<180000?data:null;
+  const current=data&&freshBoard(data,now)?data:null;
   const demo=!!start&&!current&&!everConnected;
   const loading=!start&&!current&&!everConnected;
   const tracks=current?current.tracks.map(list=>list?list.filter(t=>!t.provisional&&t.at+hold(t)>now):null):demo?example(now,start):[null,null];

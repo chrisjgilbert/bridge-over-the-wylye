@@ -1,8 +1,7 @@
 
 import {candidates, recentGoods, dayKey, midnight, plusDays, type RttReply} from "../lib/rail";
-import {directions, londonTime, minute, readPaid, readPublic, type Board, type Direction} from "../lib/rail";
+import {boardCacheMs, directions, londonTime, minute, readPaid, readPublic, type Board, type Direction} from "../lib/rail";
 
-const cacheFor=45000;
 let last: Board|undefined;
 const pauseUntil=new Map<string,number>();
 async function query(url:URL,token?:string) {
@@ -14,7 +13,7 @@ async function query(url:URL,token?:string) {
   });
   if(!response.ok){
     const delay=Number(response.headers.get("Retry-After"));
-    if(delay>0||response.status===429)pauseUntil.set(url.host,Date.now()+Math.max(cacheFor,(delay||60)*1000));
+    if(delay>0||response.status===429)pauseUntil.set(url.host,Date.now()+Math.max(45000,(delay||60)*1000));
     throw new Error("Rail service unavailable");
   }
   return response.status===204?{services:[]}:response.json();
@@ -98,7 +97,7 @@ export async function getBoard(date?:string){
   const now=Date.now();
   for(const [key,b] of dates)if(now-b.checked>=10*minute)dates.delete(key);
   if(date && dates.has(date))return dates.get(date)!;
-  if(!date && last && now-last.checked<cacheFor)return last;
+  if(!date && last && now-last.checked<boardCacheMs(last))return last;
   // In-flight fetches belong to one Worker request. A disconnected
   // visitor must never leave another visitor waiting on that request.
   return refresh(now,date);
