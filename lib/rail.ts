@@ -225,7 +225,10 @@ export function walk(rows:{at:number;cargo?:string;provisional?:boolean}[],now:n
       if(trains[first++].cargo)goods--;
     }
     const count=last-first;
-    if(count>(best?.count??1))best={start,end,count,goods};
+    if(count>(best?.count??1)){
+      // The window ranks clusters. Only the trains themselves set the displayed times.
+      best={start:trains[first].at,end:trains[last-1].at,count,goods};
+    }
   }
   return best;
 }

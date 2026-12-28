@@ -75,7 +75,8 @@ The free board shows upcoming passenger trains within a rolling 24 hours.
 Tomorrow is a partial view. The walk suggestion picks the busiest remaining
 15 minutes between 08:00 and 18:00 UK time. It checks every minute, requires
 at least two trains and picks the earliest window in a tie. Passenger trains
-and reported goods trains count equally.
+and reported goods trains count equally. The card shows the first and last
+estimated train crossings in that window.
 The tickets round up to whole minutes. The clock still shows local seconds.
 
 Trainiac station activity and individual train reports let us recognise a

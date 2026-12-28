@@ -57,16 +57,22 @@ const at=time=>Date.parse(day+"T"+time+"Z");
 const crossings=(...times)=>times.map(t=>({at:at(t)}));
 test("Use a rolling 15 minutes and take the earliest tie from the example",()=>{
   const rows=crossings("10:49","10:56","11:18","11:23");
-  assert.deepEqual(walk(rows,now,day),{start:at("10:41"),end:at("10:56"),count:2,goods:0});
-  assert.deepEqual(walk(rows,at("10:50"),day),{start:at("11:08"),end:at("11:23"),count:2,goods:0});
+  assert.deepEqual(walk(rows,now,day),{start:at("10:49"),end:at("10:56"),count:2,goods:0});
+  assert.deepEqual(walk(rows,at("10:50"),day),{start:at("11:18"),end:at("11:23"),count:2,goods:0});
   assert.equal(walk(crossings("10:56","11:18"),now,day),undefined);
+});
+test("Display the first and last train estimates, excluding unused time and provisional trains",()=>{
+  const rows=[...crossings("10:56:15","10:49:30","10:54"),{at:at("10:44"),provisional:true}];
+  assert.deepEqual(walk(rows,now,day),{start:at("10:49:30"),end:at("10:56:15"),count:3,goods:0});
+  const pair=crossings("08:05","08:05");
+  assert.deepEqual(walk(pair,at("07:00"),day),{start:at("08:05"),end:at("08:05"),count:2,goods:0});
 });
 test("Busiest cluster wins across quarter hours, regardless of train type",()=>{
   const rows=[...crossings("09:09","09:15"),{at:at("09:16"),provisional:true},
     {at:at("09:18"),provisional:true},...crossings("11:10","11:14","11:22")];
   rows[0].cargo="stone";
-  assert.deepEqual(walk(rows,now,day),{start:at("11:07"),end:at("11:22"),count:3,goods:0});
-  assert.deepEqual(walk(rows.slice(0,4),now,day),{start:now,end:at("09:15"),count:2,goods:1});
+  assert.deepEqual(walk(rows,now,day),{start:at("11:10"),end:at("11:22"),count:3,goods:0});
+  assert.deepEqual(walk(rows.slice(0,4),now,day),{start:at("09:09"),end:at("09:15"),count:2,goods:1});
 });
 test("Stay within the selected 08:00–18:00 day and never start in the past",()=>{
   const rows=crossings("07:59","08:00","08:15","17:45","18:00","18:01");

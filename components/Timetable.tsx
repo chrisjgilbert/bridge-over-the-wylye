@@ -57,7 +57,10 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
         <Footprints aria-hidden="true" size={27}/>
         <div><strong>A good time for a walk</strong>
         <p>{slot.count} trains expected{slot.goods?", including "+(slot.goods===1?"a goods train":slot.goods+" goods trains"):""}.</p></div>
-        <b>{londonTime.format(slot.start)} – {londonTime.format(slot.end)}</b>
+        <div className="walk-times">
+          <span>First train <b>{londonTime.format(slot.start)}</b></span>
+          <span>Last train <b>{londonTime.format(slot.end)}</b></span>
+        </div>
       </div>}
       <div className="tt-info" role="status">
         {loading||results===undefined?"Checking times…":!results?"Timetable unavailable. Please try again shortly.":<>
