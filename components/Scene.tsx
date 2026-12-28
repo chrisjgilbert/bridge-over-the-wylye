@@ -223,7 +223,7 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
       <div className="haze"/>
       <div className="track" style={{height:(railY/paintingHeight*100)+"%"}}>
         <div className="steam" style={{width:engineLength/width*100+"%"}} ref={steam}><ChristmasTrain/></div>
-        <div className="sets" ref={modern}>{next.map((t,i)=><div key={i} className="crossing" style={{width:(span(t?.coaches,!!t?.cargo)*100)+"%"}}>{t?.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"} long/>:<Railcar reverse={!!i} count={t?.coaches} trainClass={t?.trainClass} green={t?.operator==="GWR"}/>}</div>)}</div>
+        <div className="sets" ref={modern}>{next.map((t,i)=><div key={i} className="crossing" style={{width:(span(t?.coaches,!!t?.cargo)*100)+"%"}}>{t?.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"} long/>:<Railcar reverse={!!i} count={t?.coaches} trainClass={t?.trainClass} green={t?.operator==="GWR"}/>}</div>)}</div>
       </div>
       <canvas ref={canvas}/>
     </div>

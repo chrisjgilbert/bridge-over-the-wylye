@@ -44,13 +44,13 @@ function Coach({cab,turbo,green,tail}:{cab:boolean;turbo:boolean;green:boolean;t
     </g>}
   </g>
 }
-export const Railcar=memo(function Railcar({reverse=false,trainClass,count=2,green=true}:{reverse?:boolean;trainClass?:string;count?:number;green?:boolean}){
-  const n=Math.min(6,Math.max(2,count)), width=260*n+4;
+export const Railcar=memo(function Railcar({reverse=false,trainClass,count=2,green=true,compact=false}:{compact?:boolean;reverse?:boolean;trainClass?:string;count?:number;green?:boolean}){
+  const n=compact?1:Math.min(6,Math.max(2,count)), width=260*n+4;
   const turbo=trainClass!=="158";
   return <svg className="railcar" preserveAspectRatio="xMidYMax meet" aria-hidden="true" style={{transform:reverse?"scaleX(-1)":undefined}} viewBox={`0 -1 ${width} 58`}>
     <path d={`M14 31h${width-28}`} stroke="#2e3033" strokeWidth="25"/>
-    {Array.from({length:n},(_,i)=><g key={i} transform={i===0?"translate(262 0) scale(-1 1)":`translate(${i*260} 0)`}>
-      <Coach tail={i===0} turbo={turbo} cab={i===0||i===n-1} green={green}/>
+    {Array.from({length:n},(_,i)=><g key={i} transform={!compact&&i===0?"translate(262 0) scale(-1 1)":`translate(${i*260} 0)`}>
+      <Coach tail={!compact&&i===0} turbo={turbo} cab={i===0||i===n-1} green={green}/>
     </g>)}
   </svg>
 });
@@ -145,14 +145,19 @@ export const ChristmasTrain=memo(function ChristmasTrain({compact=false}:{compac
   </svg>
 });
 
-export const GoodsTrain=memo(function GoodsTrain({reverse,stone,long=false}:{reverse:boolean;stone:boolean;long?:boolean}){
-  const wagons=long?12:3,w=wagons*145+228;
+export const GoodsTrain=memo(function GoodsTrain({reverse,stone,engineering=false,compact=false,long=false}:{engineering?:boolean;compact?:boolean;reverse:boolean;stone:boolean;long?:boolean}){
+  const wagons=long?12:compact?1:3,w=wagons*145+228;
   return <svg className="railcar" aria-hidden="true" viewBox={`0 -1 ${w} 58`} preserveAspectRatio="xMidYMax meet"
     style={{transform:reverse?"scaleX(-1)":undefined}}>
     <path stroke="#222c35" strokeWidth="5" d={`M6 42H${w-10}`}/>
     {Array.from({length:wagons},(_,i)=><g key={i} transform={`translate(${145*i},0)`}>
       <Bogie x={16}/><Bogie x={104}/>
-      {stone?<g>
+      {engineering?<g>
+        <path d="M7 33H137V40H7Z" fill="#b5742b" stroke="#44342c"/>
+        <path d="M10 26H133M12 21H130M14 16H128" stroke="#485055" strokeWidth="4"/>
+        <path d="M8 12V37M49 14V37M94 14V37M135 12V37M5 31H138" stroke="#efb538" strokeWidth="6"/>
+        <path d="M6 33H138" stroke="#ffe9a3" strokeWidth="1.7"/>
+      </g>:stone?<g>
         <path d="M9 19L26 13 38 12 46 9 63 12 74 10 90 11 104 8 133 19Z" fill="#706456"/>
         <path d="M10 18L33 14 45 11 50 15 66 14 74 11 98 15 107 10 120 14 131 18Z" fill="#bfb299"/>
         <path d="M6 17H138L120 40H26Z" stroke="#414040" fill={i%2?"#8a9493":"#627879"}/>

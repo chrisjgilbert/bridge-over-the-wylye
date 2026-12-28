@@ -1,7 +1,7 @@
 "use client";
 import {memo,useEffect,useState} from "react";
 import {CalendarDays,ChevronDown,Footprints,MoveLeft,MoveRight} from "lucide-react";
-import {dayKey,plusDays,directions,londonTime,shortName,timetableRows,walk,type Board} from "../lib/rail";
+import {dayKey,plusDays,directions,londonTime,shortName,walk,type Board} from "../lib/rail";
 import {upcomingSpecials} from "../lib/specials";
 import {ChristmasTrain,GoodsTrain,Railcar} from "./Trains";
 
@@ -52,7 +52,7 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
     }).catch(()=>{if(current)setRemote({day,data:null})});
     return ()=>{current=false;clearTimeout(timeout);controller.abort()};
   },[future,day]);
-  const all=results?.tracks.flatMap((track,i)=>timetableRows((track||[]).filter(t=>t.at>=now && dayKey(t.at)===day))
+  const all=results?.tracks.flatMap((track,i)=>(track||[]).filter(t=>t.at>=now && dayKey(t.at)===day)
     .map(t=>({...t,i}))).sort((a,b)=>a.at-b.at)||[];
   const trains=goods?all.filter(t=>t.cargo):all;
   const noon=Date.parse(day+"T12:00Z");
@@ -72,12 +72,12 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
               onChange={e=>{const v=e.target.value;if(v>=today&&v<=plusDays(today,7))setChoice(v)}}/>
           </label>}
         </div>
-        <div role="group" aria-label="Train type">
+        <div className="tt-filter" role="group" aria-label="Train type">
           <button aria-pressed={!goods} onClick={()=>setGoods(false)}>All trains</button>
           <button aria-pressed={goods} onClick={()=>setGoods(true)}>Goods trains</button>
         </div>
       </div>
-      <h4>{now?heading.format(noon):"Today"}</h4>
+      <h4 aria-live="polite">{now?heading.format(noon):"Today"}</h4>
       {!goods && slot && !partial && <div className="walk">
         <Footprints aria-hidden="true" size={27}/>
         <div><strong>A good time for a walk</strong>
@@ -88,23 +88,23 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
         </div>
       </div>}
       <div className="tt-info" role="status">
-        {loading||results===undefined?"Checking times…":!results?"Timetable unavailable. Please try again shortly.":<>
+        {loading||results===undefined?"Checking times…":!results?"Timetable unavailable. Choose another day or try again shortly.":<>
           {partial&&"One direction is unavailable. "}
           {rolling&&"Only services within the next 24 hours can appear here. "}
-          {results.freight==="detailed"?"Planned goods trains may not run.":results.freight==="offline"?"Goods train reports are unavailable.":results.freight==="partial"?"Some goods train reports are unavailable.":"Goods trains appear only after a matching local movement report."}
-          {trains.length===0&&<strong>{goods?rolling?"No advance goods times available.":"No goods trains reported for this date.":rolling?"Tomorrow’s times aren’t available yet.":"No more trains listed for this day."}</strong>}
+          {results.freight==="detailed"?"Planned freight may not run.":results.freight==="offline"?"Goods train reports are unavailable.":results.freight==="partial"?"Some goods train reports are unavailable.":"Goods trains appear only after a matching local movement report."}
+          {trains.length===0&&<strong>{goods?rolling?"No advance goods times available.":"No goods trains listed for this date.":rolling?"Tomorrow’s times aren’t available yet.":"No more trains listed for this day."}</strong>}
         </>}
       </div>
       {trains.length>0&&<ol className="running">
         {trains.map(t=><li key={t.i+t.id} className={t.cargo?"goods":""}>
-          <div className="when"><time>{londonTime.format(t.at)}</time><small>{t.provisional?"Planned":t.source==="forecast"?"Est.":"Due"}</small></div>
-          <div className="little">{t.cargo?<GoodsTrain reverse={!!t.i} stone={t.cargo==="stone"}/>:<Railcar green={t.operator==="GWR"} count={2} reverse={!!t.i} trainClass={t.trainClass}/>}</div>
+          <div className="when"><time dateTime={new Date(t.at).toISOString()}>{londonTime.format(t.at)}</time><small>{t.provisional?"Planned":t.source==="forecast"?"Est.":"Due"}</small></div>
+          <div className="little" aria-hidden="true">{t.cargo?<GoodsTrain compact reverse={!!t.i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"}/>:<Railcar green={t.operator==="GWR"} compact reverse={!!t.i} trainClass={t.trainClass}/>}</div>
           <div className="place"><strong>{shortName(t.dest)}</strong>
             <small>{t.operator}{!!t.coaches&&" · "+t.coaches+(t.coaches===1?" coach":" coaches")}</small></div>
-          <div className={"from "+(t.i?"west":"")}>{t.i?<MoveLeft/>:<MoveRight/>}From {directions[t.i].label}</div>
+          <div className={"from "+(t.i?"west":"")}>{t.i?<MoveLeft aria-hidden="true"/>:<MoveRight aria-hidden="true"/>}From {directions[t.i].label}</div>
         </li>)}
       </ol>}
-      <div className="tt-note">Estimated bridge times in local time · {results?.providers.join(" + ")||"No data"}</div>
+      <div className="tt-note">UK time · Bridge estimates from {results?.providers.join(" + ")||"No data"}</div>
     </div>
   </section>
 });

@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {nextTicket,retainBoard,directions,minute,candidates,recentGoods,readPaid,readPublic,dayKey,midnight,plusDays,walk,timetableRows,boardCacheMs,freshBoard} from "../lib/rail.ts";
+import {nextTicket,retainBoard,directions,minute,candidates,recentGoods,passTimes,readPaid,readPublic,dayKey,midnight,plusDays,walk,timetableRows,boardCacheMs,freshBoard} from "../lib/rail.ts";
 import {passenger} from "../lib/motion.ts";
 
 const [east,west]=directions;
@@ -31,8 +31,53 @@ test("Group identical planned freight rows without merging actual trains or othe
   const rows=[plan,{...plan,id:"b",at:now+59000},{...plan,id:"c",dest:"Westbury"},
     {...plan,id:"d",at:now+minute},{...plan,id:"e",cargo:"stone"},
     {...plan,id:"f",provisional:false},{...plan,id:"g",provisional:false}];
-  assert.deepEqual(timetableRows(rows).map(r=>r.id),["a","c","d","e","f","g"]);
+  assert.deepEqual(timetableRows(rows).map(r=>r.id),["a","c","e","f","g"]);
   assert.equal(timetableRows([plan]).length,1);
+});
+test("Two-minute groups are anchored to the earliest plan, regardless of origin, within a London day",()=>{
+  const plan={at:now,id:"a",dest:"Westbury",origin:"Eastleigh",cargo:"goods",provisional:true};
+  const later={...plan,id:"b",at:now+2*minute};
+  assert.deepEqual(timetableRows([later,plan,{...later,id:"c",at:later.at+1},
+    {...later,id:"d",origin:"Salisbury"}]).map(t=>t.id),["a","c"]);
+  const midnightAt=midnight("2026-12-29");
+  assert.equal(timetableRows([{...plan,at:midnightAt-1},{...plan,at:midnightAt}]).length,2);
+});
+test("Westbury engineering paths share one countdown and never restart after expiry",()=>{
+  function works(n,uid){
+    const t=service(n,"7X41");
+    t.scheduleMetadata.uniqueIdentity="gb-nr:"+uid+":2026-12-28";
+    t.origin=[{location:{description:"Eastleigh East Yard"}}];
+    t.destination=[{location:{description:"Westbury Down T.C."}}];
+    return t;
+  }
+  const read=at=>readPaid({services:[works(0,"H19176"),works(.5,"H19171")]},west,at,
+    {services:[works(30,"H19176"),works(30.5,"H19171")]});
+  assert.equal(read(now).length,1);
+  assert.equal(read(now)[0].operator,"Engineering train");
+  assert.equal(read(now+20*minute).length,0);
+  const back=works(0,"H19067");
+  [back.origin,back.destination]=[back.destination,back.origin];
+  assert.equal(readPaid({services:[back]},east,now,{services:[works(30,"H19067")]})[0].cargo,"engineering");
+  back.origin=[{location:{description:"Another Yard"}}];
+  assert.equal(readPaid({services:[back]},east,now,{services:[works(30,"H19067")]})[0].cargo,"goods");
+  assert.equal(pair(works(0,"H99999"),works(30,"H99999"))[0].cargo,"goods");
+});
+test("Local working passes in both directions use bridge mileage and current delay",()=>{
+  for(const d of [east,west])for(const passenger of [true,false]){
+    const start=service(1,"6V97",{realtimeForecast:iso(3)}),end=service(27);
+    start.scheduleMetadata.inPassengerService=passenger;
+    const times=n=>passTimes({services:[service(n,"6V97",{realtimeActual:iso(99)})]});
+    const u=d===east?6:20,w=d===east?10:14;
+    const read=local=>readPaid({services:[start]},d,now,{services:[end]},undefined,local)[0];
+    const row=read({upton:times(u),wylye:times(w)});
+    assert.equal(row.at,Math.round(now+(u+(w-u)*2546/8140+2)*minute));
+    assert.ok(row.localTiming);
+    if(!passenger)assert.ok(row.provisional);
+    for(const bad of [new Map(),times(33),times(w),times(d===east?12:9),
+      passTimes({services:[service(u,"6V97",{isCancelled:true})]})]){
+      assert.deepEqual(read({upton:bad,wylye:times(w)}),read());
+    }
+  }
 });
 test("Allow one polling interval after cache expiry and reject stale reports",()=>{
   for(const freight of ["detailed","recent"]){

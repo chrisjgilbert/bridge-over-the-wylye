@@ -94,7 +94,19 @@ crossing, with a warning that they may not run. Only reported freight can
 trigger a passing animation or count towards a walk. Confirmed services
 take priority over a planned path in the same minute.
 The timetable shows one row for planned paths with the same direction,
-destination, cargo type and estimated minute. Reported trains stay separate.
+destination and cargo type within two minutes of the earliest path.
+Reported trains stay separate. Engineering labels require a recognised civil
+engineering schedule between Eastleigh East Yard and Westbury Down T.C. in either direction.
+The yellow rail wagons are illustrative.
+
+For passengers and freight alike, the server looks up working passes at
+Upton Lovell (UPTNLOV) and Wylye AHB (WYLYAHB). It places the bridge 2,546
+yards along the 8,140-yard section from Upton Lovell and applies the delay
+at the approach station. This assumes a constant speed between the passes.
+Missing, out-of-order or unusable passes fall back to the station estimate.
+The two extra timetable requests are shared across all services and cached
+for an hour per date and Worker. They never confirm a train is running.
+
 The detailed board reuses results for 200 seconds and stops displaying a
 report after five minutes. Date lookups are cached separately. These caches
 reduce API use, but multiple Worker instances can still share the same quota.
@@ -150,3 +162,10 @@ Trainiac uses data from Network Rail Infrastructure Limited and Rail Delivery
 Group, including National Rail’s Darwin feed. Trainiac permits personal,
 non-commercial projects. Check [its terms](https://github.com/trainiac-hq/docs#terms-of-use)
 and any other data licences before deploying your own copy.
+
+## Design tools
+
+Run `npm run design:install` to add [Impeccable](https://impeccable.style/)
+to a Codex checkout. This optional command installs project-local tools
+without hooks. The website runs independently of them. See [DESIGN.md](DESIGN.md)
+for the visual conventions and checks.

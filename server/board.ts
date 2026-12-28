@@ -1,5 +1,5 @@
 
-import {candidates, recentGoods, dayKey, midnight, plusDays, type RttReply} from "../lib/rail";
+import {candidates, recentGoods, dayKey, midnight, plusDays, passTimes, type LocalTimes, type RttReply} from "../lib/rail";
 import {boardCacheMs, directions, londonTime, minute, readPaid, readPublic, type Board, type Direction} from "../lib/rail";
 
 let last: Board|undefined;
@@ -56,26 +56,57 @@ async function access(){
 }
 
 const requests:number[]=[];
+async function location(code:string,start:number,minutes:number,token:string,now:number){
+  const url=new URL("https://data.rtt.io/gb-nr/location");
+  url.search=new URLSearchParams({code,detailed:"true",timeFrom:new Date(start).toISOString(),
+    timeWindow:String(minutes)}).toString();
+  requests.push(now);
+  return await query(url,token) as RttReply;
+}
+
+const schedules=new Map<string,{until:number;times?:LocalTimes}>();
+async function localSchedule(now:number,token:string,date?:string){
+  const key=date??"current";
+  for(const [k,c] of schedules)if(c.until<=now)schedules.delete(k);
+  if(schedules.has(key))return schedules.get(key)?.times;
+  // Station requests have priority, including a live refresh while browsing.
+  if(requests.length+2>(date?8:10))return;
+  const start=date?midnight(date):now-40*minute;
+  try{
+    const [upton,wylye]=await Promise.all(["UPTNLOV","WYLYAHB"].map(async code=>
+      passTimes(await location(code,start,1439,token,now))));
+    const times={upton,wylye};
+    schedules.set(key,{until:now+60*minute,times});
+    return times;
+  }catch{
+    schedules.set(key,{until:now+15*minute});
+    console.warn("Local passes unavailable, using station times");
+  }
+}
 async function detailed(now:number,token:string,date?:string):Promise<Board>{
   const start=date?midnight(date)-40*minute:now-40*minute;
   const end=date?midnight(plusDays(date,1))+40*minute:start+1439*minute;
   const times=[start];
   if(end-start>1439*minute)times.push(start+1438*minute);
-  // Leave capacity for the current board when people browse dates.
   while(requests.length && requests[0]<=now-minute)requests.shift();
   if(requests.length+2*times.length>(date?8:10))throw new Error("Please wait a minute");
-  const boards=await Promise.all(directions.map(async d=>{
-    const chunks=await Promise.all(times.map(async time=>{
-      const url=new URL("https://data.rtt.io/gb-nr/location");
-      url.search=new URLSearchParams({code:d.from,detailed:"true",timeFrom:new Date(time).toISOString(),
-        timeWindow:String(Math.min(1439,Math.ceil((end-time)/minute)))}).toString();
-      requests.push(now);
-      return await query(url,token) as RttReply;
-    }));
+  const main=Promise.all(directions.map(async d=>{
+    const chunks=await Promise.all(times.map(time=>location(d.from,time,
+      Math.min(1439,Math.ceil((end-time)/minute)),token,now)));
     return {...chunks[0],services:chunks.flatMap(c=>c.services)};
   }));
-  return {checked:now,providers:["Realtime Trains"],freight:"detailed",
-    tracks:directions.map((d,i)=>readPaid(boards[i],d,date?start:now,boards[1-i],end))};
+  const [boards,local]=await Promise.all([main,localSchedule(now,token,date)]);
+  const tracks=directions.map((d,i)=>readPaid(boards[i],d,date?start:now,boards[1-i],end,local));
+  if(local){
+    const trains=tracks.flat();
+    const coverage=(isGoods:boolean)=>{
+      const group=trains.filter(t=>!!t.cargo===isGoods);
+      return group.filter(t=>t.localTiming).length+"/"+group.length;
+    };
+    console.log("Local timings: passengers "+coverage(false)+", freight "+coverage(true)+
+      ", engineering "+trains.filter(t=>t.cargo==="engineering").length);
+  }
+  return {checked:now,providers:["Realtime Trains"],freight:"detailed",tracks};
 }
 const dates=new Map<string,Board>();
 async function refresh(now:number,date?:string){

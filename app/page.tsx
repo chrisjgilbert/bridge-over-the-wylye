@@ -16,11 +16,11 @@ function Countdown({train,now}:{train:Crossing;now:number}){
   const left=train.at-now;
   const minutes=Math.ceil(left/60000);
   const hours=Math.floor(minutes/60);
-  return <div className="stub">
+  return <div className="stub" data-planned={!!train.provisional}>
     <span className="caps">{train.provisional?"Planned in":left>0?"At bridge in":"At bridge"}</span>
     {left<=0?<strong className="now">Look out!</strong>:left<60000?
       <strong className="soon">Less than<br/>a minute</strong>:
-      <div className="count">
+      <div className={"count"+(hours>0&&minutes%60!==0?" split":"")}>
         {hours>0&&<div>{hours}<small>{hours===1?"hr":"hrs"}</small></div>}
         {(!hours||minutes%60!==0)&&<div>{minutes%60}<small>min</small></div>}
       </div>}
@@ -32,7 +32,7 @@ function Ticket({t,i,now,loading}:{t:Crossing|null|undefined;i:number;now:number
   const cls=t?.trainClass;
   const arrow=i?<MoveLeft size={23} strokeWidth={2.2}/>:<MoveRight size={23} strokeWidth={2.2}/>;
   const type=cls==="158"?"Class 158 Sprinter":cls==="166"?"Class 166 Turbo":cls==="165"?"Class 165 Turbo":cls?"Class "+cls:"Passenger train";
-  const description=t?.cargo?"To "+shortName(t.dest)+(t.provisional?" · May not run":""):t?[t.operator,type,t.coaches?t.coaches+(t.coaches===1?" coach":" coaches"):null].filter(Boolean).join("  ·  "):"";
+  const description=t?.cargo?"To "+shortName(t.dest):t?[t.operator,type,t.coaches?t.coaches+(t.coaches===1?" coach":" coaches"):null].filter(Boolean).join("  ·  "):"";
   const dest=t?.cargo?t.operator:t?shortName(t.dest):"";
   const green=t?.operator==="GWR";
   return <article className={"ticket "+(i?"berry":"pine")} aria-label={"Next train from "+directions[i].label}>
@@ -42,9 +42,9 @@ function Ticket({t,i,now,loading}:{t:Crossing|null|undefined;i:number;now:number
         {t?<div key={t.id} className="enter">
           <h2 className={dest.length>20?"long":dest.length>16?"medium":""}>{dest}</h2>
           <div className="portrait" role="img" aria-label={t?.cargo?t.operator:(green?"Illustration in GWR green":"Illustrative passenger train")+(t.coaches?", "+t.coaches+" coaches":"")}>
-            {t.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"}/>:<Railcar green={green} reverse={!!i} trainClass={cls} count={t.coaches||2}/>}
+            {t.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"}/>:<Railcar green={green} reverse={!!i} trainClass={cls} count={t.coaches||2}/>}
           </div>
-          <p>{description}</p>
+          <p>{description}{t.provisional&&<strong className="uncertain">May not run</strong>}</p>
         </div>:<div className="waiting">
           <h2>{loading?"Checking trains…":t===null?"Updates paused":"No train listed"}</h2>
           <p>{loading?"Looking along the line":t===null?"Waiting for a fresh report":"No upcoming service in the current feed."}</p>

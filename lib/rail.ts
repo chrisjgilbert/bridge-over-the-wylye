@@ -9,7 +9,8 @@ export type Crossing = {
   at: number;
   dest: string;
   operator: string;
-  cargo?: "goods" | "stone";
+  cargo?: "goods" | "stone" | "engineering";
+  localTiming?: boolean;
   provisional?: boolean;
   coaches?: number;
   trainClass?: string;
@@ -33,15 +34,16 @@ export function retainBoard(previous:Board|null,latest:Board|null,now:number){
   return latest&&freshBoard(latest,now)?latest:null;
 }
 
-// Different freight paths can look identical to a visitor. Group only in
-// the timetable, after filtering by date and direction. Keep live IDs intact.
+// One direction at a time. Anchor to the first path so a chain of near
+// neighbours cannot swallow a later train. Never combine movement reports.
 export function timetableRows(track:Crossing[]){
-  const plans=new Set<string>();
-  return track.filter(t=>{
+  const plans=new Map<string,number>();
+  return [...track].sort((a,b)=>a.at-b.at).filter(t=>{
     if(!t.provisional || !t.cargo)return true;
-    const key=[Math.floor(t.at/minute),t.cargo,t.dest].join("|");
-    if(plans.has(key))return false;
-    plans.add(key);
+    const key=[dayKey(t.at),t.cargo,t.dest].join("|");
+    const first=plans.get(key);
+    if(first!==undefined && t.at-first<=2*minute)return false;
+    plans.set(key,t.at);
     return true;
   });
 }
@@ -51,7 +53,7 @@ export const londonTime = new Intl.DateTimeFormat("en-GB", {
 export const londonClock = new Intl.DateTimeFormat("en-GB", {
   timeZone:"Europe/London", hour:"2-digit", minute:"2-digit", second:"2-digit", hourCycle:"h23"
 });
-export const shortName = (s:string) => s.replace(/Portsmouth (?:Harbour|Hbr)/i,"Portsmouth Harbour").replace("Bristol Temple Meads","Bristol Temple Meads");
+export const shortName = (s:string) => s.replace(/Portsmouth (?:Harbour|Hbr)/i,"Portsmouth Harbour").replace(/Westbury Down T\.?C\.?/gi,"Westbury Down Yard").replace(/\bMOD\b/gi,"MoD");
 
 // A station timing is a proxy for this crossing, never a bridge sensor.
 // Use the working times' usual 7 / 14 minute offsets. Modest running-time
@@ -130,10 +132,21 @@ export const midnight=(day:string)=>{
 
 // Exclude empty coaching stock, light engines and engineering moves like 6Q.
 const freightCode=(code="")=>/^[4678][A-PR-Z][0-9]{2}$/.test(code);
+// DH (civil engineer) schedules verified for this route. Other yard traffic
+// stays unclassified, including unrelated trains with similar headcodes.
+const engineerPaths=new Set([
+  "H18444","H19067","H19071","H19110","H19111","H19113","H19114",
+  "H19170","H19171","H19175","H19176"
+]);
 function goods(id:string,at:number,dest:string,origin:string,reported:boolean):Crossing{
+  const yards=[origin,dest];
+  const engineering=yards.some(y=>/^Eastleigh East Yard$/i.test(y)) &&
+    yards.some(y=>/^Westbury Down T\.?C\.?$/i.test(y)) &&
+    engineerPaths.has(id.split(":")[1]);
   const stone=/whatley|merehead|aggregate|hanson|foster yeoman/i.test(origin+" "+dest);
   return {id,at,dest:dest.replace(/\s*\(?(?:flhh|fhh|gbrf|dbs)\)?$/i,"").trim(),
-    operator:stone?"Stone train":"Goods train",cargo:stone?"stone":"goods",
+    operator:engineering?"Engineering train":stone?"Stone train":"Goods train",
+    cargo:engineering?"engineering":stone?"stone":"goods",
     source:reported?"forecast":"timetable",provisional:!reported};
 }
 
@@ -184,8 +197,30 @@ function excluded(s:RttReply["services"][number]){
     ["CANCELLED","DIVERTED"].includes(s.temporalData?.displayAs||"");
 }
 
+// Only cache the working timetable. A cached pass is never a movement report.
+export function passTimes(reply:RttReply){
+  const times=new Map<string,number>();
+  for(const s of reply.services){
+    const pass=s.temporalData?.pass;
+    if(pass && !pass.isCancelled && !excluded(s) && Number.isFinite(planned(pass)))
+      times.set(s.scheduleMetadata.uniqueIdentity,planned(pass));
+  }
+  return times;
+}
+export type LocalTimes={upton:Map<string,number>;wylye:Map<string,number>};
+function bridgeTime(local:LocalTimes|undefined,id:string,d:Direction,dep:Timing,arr?:Timing,time?:string){
+  const upton=local?.upton.get(id),wylye=local?.wylye.get(id);
+  if(upton===undefined || wylye===undefined)return;
+  const [first,last]=d.from==="WMN"?[upton,wylye]:[wylye,upton];
+  const delay=time?Date.parse(time)-planned(dep):0;
+  if(!(planned(dep)<first && first<last && last<planned(arr)) ||
+    last-first>20*minute || !Number.isFinite(delay))return;
+  // SAL line mileages in yards: 119m70ch, 121m566yd (bridge), 124m40ch.
+  return Math.round(upton+(wylye-upton)*2546/8140+delay);
+}
+
 // Join both station boards by dated service identity, including non-stop passes.
-export function readPaid(reply:RttReply,d:Direction,now:number,other?:RttReply,until?:number){
+export function readPaid(reply:RttReply,d:Direction,now:number,other?:RttReply,until?:number,local?:LocalTimes){
   if(!Array.isArray(reply.services))throw new Error("No service list");
   const ends=new Map(other?.services.map(s=>[s.scheduleMetadata.uniqueIdentity,s]));
   const items:Crossing[]=[];
@@ -200,12 +235,13 @@ export function readPaid(reply:RttReply,d:Direction,now:number,other?:RttReply,u
     const time=live?(dep.realtimeActual||dep.realtimeForecast):undefined;
     const dest=s.destination?.map(x=>x.location?.description).filter(Boolean).join(" & ");
     if(!dest)continue;
+    const nearby=bridgeTime(local,meta.uniqueIdentity,d,dep,arr,time);
     if(meta.inPassengerService===false){
       if(!arr || !freightCode(meta.trainReportingIdentity))continue;
       const span=planned(arr)-planned(dep);
       const offset=span>=16*minute && span<=45*minute ? span*(d.from==="WMN" ? .34 : .66) : freightMinutes(d)*minute;
-      const at=(time?Date.parse(time):planned(dep))+Math.round(offset);
-      items.push(goods(meta.uniqueIdentity,at,dest,s.origin?.[0]?.location?.description||"",!!(live&&dep.realtimeActual)));
+      const at=nearby??((time?Date.parse(time):planned(dep))+Math.round(offset));
+      items.push({...goods(meta.uniqueIdentity,at,dest,s.origin?.[0]?.location?.description||"",!!(live&&dep.realtimeActual)),localTiming:nearby!==undefined});
       continue;
     }
     if(meta.inPassengerService!==true && (times.pass||meta.trainReportingIdentity))continue;
@@ -216,13 +252,15 @@ export function readPaid(reply:RttReply,d:Direction,now:number,other?:RttReply,u
     const cls=String(alloc?.leadingClass||String(unit?.identity||"").slice(0,3));
     items.push({
       id:meta.uniqueIdentity, dest, operator:operator(meta.operator?.code,meta.operator?.name),
-      at:crossing(d,time||dep.scheduleInternal||dep.scheduleAdvertised||"",time?arr?.realtimeForecast:arr?.scheduleInternal),
+      localTiming:nearby!==undefined,
+      at:nearby??crossing(d,time||dep.scheduleInternal||dep.scheduleAdvertised||"",time?arr?.realtimeForecast:arr?.scheduleInternal),
       source:time&&reply.systemStatus?.rttCore!=="SCHEDULE_ONLY"?"forecast":"timetable",
       coaches:s.locationMetadata?.numberOfVehicles||alloc?.passengerVehicles||undefined,
       trainClass:/^\d{2,3}$/.test(cls)?cls:undefined
     });
   }
-  return tidy(items,now,until);
+  // Group before expiry so an alternative does not start a second countdown.
+  return tidy(timetableRows(items),now,until);
 }
 
 export function example(now:number,epoch:number) {
