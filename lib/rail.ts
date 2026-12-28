@@ -135,8 +135,8 @@ const freightCode=(code="")=>/^[4678][A-PR-Z][0-9]{2}$/.test(code);
 // DH (civil engineer) schedules verified for this route. Other yard traffic
 // stays unclassified, including unrelated trains with similar headcodes.
 const engineerPaths=new Set([
-  "H18444","H19067","H19071","H19110","H19111","H19113","H19114",
-  "H19170","H19171","H19175","H19176"
+  "H18444","H19067","H19071","H19074","H19110","H19111","H19113","H19114",
+  "H19128","H19129","H19170","H19171","H19175","H19176"
 ]);
 function goods(id:string,at:number,dest:string,origin:string,reported:boolean):Crossing{
   const yards=[origin,dest];

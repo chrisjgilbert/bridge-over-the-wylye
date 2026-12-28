@@ -104,7 +104,7 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
           <div className={"from "+(t.i?"west":"")}>{t.i?<MoveLeft aria-hidden="true"/>:<MoveRight aria-hidden="true"/>}From {directions[t.i].label}</div>
         </li>)}
       </ol>}
-      <div className="tt-note">UK time · Bridge estimates from {results?.providers.join(" + ")||"No data"}</div>
+      {results?.providers.length?<div className="tt-note">UK time · Bridge estimates from {results.providers.join(" + ")}</div>:null}
     </div>
   </section>
 });

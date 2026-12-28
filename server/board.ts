@@ -96,7 +96,12 @@ async function detailed(now:number,token:string,date?:string):Promise<Board>{
     return {...chunks[0],services:chunks.flatMap(c=>c.services)};
   }));
   const [boards,local]=await Promise.all([main,localSchedule(now,token,date)]);
-  const tracks=directions.map((d,i)=>readPaid(boards[i],d,date?start:now,boards[1-i],end,local));
+  // The station lookups include a buffer across midnight. Return only
+  // crossings on the requested London date, even around the clock changes.
+  const tracks=directions.map((d,i)=>{
+    const rows=readPaid(boards[i],d,date?start:now,boards[1-i],end,local);
+    return date?rows.filter(t=>dayKey(t.at)===date):rows;
+  });
   if(local){
     const trains=tracks.flat();
     const coverage=(isGoods:boolean)=>{

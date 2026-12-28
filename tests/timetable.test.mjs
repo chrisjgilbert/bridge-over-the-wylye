@@ -58,6 +58,12 @@ test("Westbury engineering paths share one countdown and never restart after exp
   const back=works(0,"H19067");
   [back.origin,back.destination]=[back.destination,back.origin];
   assert.equal(readPaid({services:[back]},east,now,{services:[works(30,"H19067")]})[0].cargo,"engineering");
+  const reverse=structuredClone(back);
+  reverse.scheduleMetadata.uniqueIdentity="gb-nr:H19129:2026-12-28";
+  const grouped=readPaid({services:[back,reverse]},east,now,
+    {services:[works(30,"H19067"),works(30,"H19129")]});
+  assert.equal(grouped.length,1);
+  assert.equal(grouped[0].cargo,"engineering");
   back.origin=[{location:{description:"Another Yard"}}];
   assert.equal(readPaid({services:[back]},east,now,{services:[works(30,"H19067")]})[0].cargo,"goods");
   assert.equal(pair(works(0,"H99999"),works(30,"H99999"))[0].cargo,"goods");
