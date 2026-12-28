@@ -24,7 +24,7 @@ export function useLandscape(){
       if(closed || manual.current)return;
       const v=automaticScene(Date.now(),weather.current);
       setView(old=>old && !old.preview && old.season===v.season && old.sky===v.sky &&
-        old.period===v.period && old.report===v.report ? old : v);
+        old.period===v.period && old.christmasEve===v.christmasEve && old.report===v.report ? old : v);
     }
     async function check(){
       if(closed || document.hidden || manual.current)return;

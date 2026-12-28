@@ -7,8 +7,8 @@ function Bogie({x}:{x:number}){
     <path d="M4 47h16" stroke="#697580" strokeDasharray="1 1" strokeWidth="3"/>
   </g>
 }
-function Coach({cab,turbo,green,tail}:{cab:boolean;turbo:boolean;green:boolean;tail:boolean}){
-  const body=green?"#0b4d47":"#264668";
+function Coach({cab,turbo,green,tail,swr,trainClass,flipMark}:{flipMark:boolean;cab:boolean;turbo:boolean;green:boolean;tail:boolean;swr:boolean;trainClass?:string}){
+  const body=green?"#0b4d47":swr?"#c6d0d5":"#385574";
   const positions=turbo?[7,25,62,80,98,116,134,152,188,206,224]:[7,41,60,79,98,117,136,155,174,193,228];
   return <g>
     <path d="M1 39H250V46H207V51H63V45H5Z" fill="#182c32"/>
@@ -23,7 +23,7 @@ function Coach({cab,turbo,green,tail}:{cab:boolean;turbo:boolean;green:boolean;t
     <path fill="#0e292c" d="M5 13H246V29H5Z"/>
     {positions.map((x,i)=><g key={x}>
       <rect x={x} y="14" width="16" height="13" rx="2" fill="#8ca9ae"/>
-      <rect x={x+1} y="15" width="14" height="11" rx="1.5" fill={i%3===2?"#efa856":"#ffdc8f"}/>
+      <rect className="pane" x={x+1} y="15" width="14" height="11" rx="1.5" fill={i%3===2?"#efa856":"#ffdc8f"}/>
       <path d={`M${x+1} 24l7-9h6l-8 11h-5`} opacity=".45" fill="#fff5d3"/>
       <path d={`M${x} 26h16M${x+8} 15v11`} stroke="#1c3845" strokeWidth="1.25"/>
     </g>)}
@@ -31,9 +31,16 @@ function Coach({cab,turbo,green,tail}:{cab:boolean;turbo:boolean;green:boolean;t
        <rect x={x} y="12" width="16" height="31" rx="1" fill="#c5cecc" stroke="#273e46"/>
        <path d={`M${x+8} 13V42`} stroke="#3b595c"/><path d={`M${x+4} 15v11m8-11v11`} strokeWidth="5" stroke="#243646"/>
     </g>)}
+    {swr&&<g>
+      <path d="M4 32H102L140 42H4Z" fill="#203959"/>
+      <path d="M4 31H115L151 42H140L102 33H4Z" fill="#258cca"/>
+      <path d="M160 33l10 4-10 4m16-8-10 4 10 4" stroke="#193755" strokeWidth="1.7" fill="none"/>
+    </g>}
+    {turbo&&trainClass==="165"&&[7,62,134,206].map(x=><path key={x} d={`M${x} 18h16`} stroke="#172f32" strokeWidth="1.6"/>)}
+    {!turbo&&cab&&<path d="M239 9V41M238 11H223" stroke="#14222b" strokeWidth="2"/>}
     <path d="M4 41H250" stroke="#489183" strokeWidth="1.4"/>
     <path d="M4 44H253" stroke="#081923" strokeWidth="1.8"/>
-    {green?<path fill="none" stroke="#fbf2d8" strokeWidth="1.8" d="M107 33c-6-5-11 6-3 6 2 0 3-1 3-4h-4m5-4 3 8 3-7 3 7 3-8m2 9v-9h4a2.3 2.3 0 0 1 0 4.6h-4m4 0 4 4"/>:null}
+    {green?<path transform={flipMark?"translate(234 0) scale(-1 1)":undefined} fill="none" stroke="#fbf2d8" strokeWidth="1.8" d="M107 33c-6-5-11 6-3 6 2 0 3-1 3-4h-4m5-4 3 8 3-7 3 7 3-8m2 9v-9h4a2.3 2.3 0 0 1 0 4.6h-4m4 0 4 4"/>:null}
     {cab&&<g>
       <path fill="#f4b338" d={turbo?"M243 7h7q13 14 12 33l-7 4h-14l5-15Z":"M243 6h9q5 0 6 8l3 26-4 4h-11Z"}/>
       <path fill="#112838" d={turbo?"M243 10h10l7 17h-14Z":"M244 10h13l2 17h-13Z"}/>
@@ -44,13 +51,13 @@ function Coach({cab,turbo,green,tail}:{cab:boolean;turbo:boolean;green:boolean;t
     </g>}
   </g>
 }
-export const Railcar=memo(function Railcar({reverse=false,trainClass,count=2,green=true,compact=false}:{compact?:boolean;reverse?:boolean;trainClass?:string;count?:number;green?:boolean}){
+export const Railcar=memo(function Railcar({reverse=false,trainClass,count=2,green=true,swr=false,compact=false}:{swr?:boolean;compact?:boolean;reverse?:boolean;trainClass?:string;count?:number;green?:boolean}){
   const n=compact?1:Math.min(6,Math.max(2,count)), width=260*n+4;
-  const turbo=trainClass!=="158";
+  const turbo=trainClass!=="158"&&trainClass!=="159"&&(!!trainClass||!swr);
   return <svg className="railcar" preserveAspectRatio="xMidYMax meet" aria-hidden="true" style={{transform:reverse?"scaleX(-1)":undefined}} viewBox={`0 -1 ${width} 58`}>
     <path d={`M14 31h${width-28}`} stroke="#2e3033" strokeWidth="25"/>
     {Array.from({length:n},(_,i)=><g key={i} transform={!compact&&i===0?"translate(262 0) scale(-1 1)":`translate(${i*260} 0)`}>
-      <Coach tail={!compact&&i===0} turbo={turbo} cab={i===0||i===n-1} green={green}/>
+      <Coach flipMark={reverse!==(!compact&&i===0)} swr={swr} trainClass={trainClass} tail={!compact&&i===0} turbo={turbo} cab={i===0||i===n-1} green={green}/>
     </g>)}
   </svg>
 });
@@ -65,7 +72,7 @@ function RedCoach(){
     <path d="M0 21H198M0 50H198" stroke="#e7a058" strokeWidth="1.5"/>
     {Array.from({length:11},(_,i)=><g key={i} transform={`translate(${i*17+7} 25)`}>
       <rect width="14" height="15" rx="2" fill="#4f3035"/>
-      <rect x="1.5" y="1.5" width="11" height="12" rx="1" fill={i%4===1?"#ffac39":"#ffea92"}/>
+      <rect className="pane" x="1.5" y="1.5" width="11" height="12" rx="1" fill={i%4===1?"#ffac39":"#ffea92"}/>
       <path d="M1 4h12" stroke="#a8492c"/>
       {i%3!==1&&<path d="M5 14q0-5 2-5a2 2 0 1 1 2 0q3 0 3 5" fill="#662f2c"/>}
     </g>)}
@@ -79,7 +86,7 @@ function RedPair(){
     <g transform="translate(208 0)"><RedCoach/></g>
   </>
 }
-export const ChristmasTrain=memo(function ChristmasTrain({compact=false}:{compact?:boolean}){
+export const ChristmasTrain=memo(function ChristmasTrain({compact=false,parcels=false}:{compact?:boolean;parcels?:boolean}){
   const enamel=useId();
   return <svg className="heritage" viewBox={compact?"410 -6 320 72":"0 -6 725 72"} aria-hidden="true">
     <defs>
@@ -93,6 +100,10 @@ export const ChristmasTrain=memo(function ChristmasTrain({compact=false}:{compac
     </g>
     <path d="M12 48H715" stroke="#080f23" strokeWidth="5"/>
     <RedPair/>
+    {parcels&&[0,1,2].map(i=><g key={i} transform={`translate(${425+28*i} ${i===1?-10:-3})`}>
+      <rect width="25" height="25" fill={["#c73729","#d8a856","#348067"][i]} stroke="#452429"/>
+      <path d="M0 6H25M12 0V25M12 0Q-1 -12 12 -5Q25 -12 12 0" stroke="#fff1ad" strokeWidth="3" fill="none"/>
+    </g>)}
     <path d="M417 21q58-20 98 0" fill="#233045"/>
     <rect x="416" y="20" width="95" height="29" fill="#163e3a" stroke="#091928" strokeWidth="2"/>
     <rect x="421" y="24" width="85" height="20" fill="none" stroke="#e2b66e"/>
@@ -145,14 +156,18 @@ export const ChristmasTrain=memo(function ChristmasTrain({compact=false}:{compac
   </svg>
 });
 
-export const GoodsTrain=memo(function GoodsTrain({reverse,stone,engineering=false,compact=false,long=false}:{engineering?:boolean;compact?:boolean;reverse:boolean;stone:boolean;long?:boolean}){
+export const GoodsTrain=memo(function GoodsTrain({reverse,stone,engineering=false,containers=false,compact=false,long=false}:{containers?:boolean;engineering?:boolean;compact?:boolean;reverse:boolean;stone:boolean;long?:boolean}){
   const wagons=long?12:compact?1:3,w=wagons*145+228;
   return <svg className="railcar" aria-hidden="true" viewBox={`0 -1 ${w} 58`} preserveAspectRatio="xMidYMax meet"
     style={{transform:reverse?"scaleX(-1)":undefined}}>
     <path stroke="#222c35" strokeWidth="5" d={`M6 42H${w-10}`}/>
     {Array.from({length:wagons},(_,i)=><g key={i} transform={`translate(${145*i},0)`}>
       <Bogie x={16}/><Bogie x={104}/>
-      {engineering?<g>
+      {containers?<g>
+        <rect x="6" y="7" width="132" height="34" rx="1" fill={["#286c7e","#ad4328","#d9a449"][i%3]} stroke="#272d3b"/>
+        <path d="M11 24H135" stroke="#1b282d" strokeWidth="30" strokeDasharray="2 5" opacity=".36"/>
+        <rect x="17" y="13" width="30" height="10" fill="#fff0c7"/>
+      </g>:engineering?<g>
         <path d="M7 33H137V40H7Z" fill="#b5742b" stroke="#44342c"/>
         <path d="M10 26H133M12 21H130M14 16H128" stroke="#485055" strokeWidth="4"/>
         <path d="M8 12V37M49 14V37M94 14V37M135 12V37M5 31H138" stroke="#efb538" strokeWidth="6"/>

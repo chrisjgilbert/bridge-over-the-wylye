@@ -2,6 +2,9 @@
 import {candidates, recentGoods, dayKey, midnight, plusDays, passTimes, type LocalTimes, type RttReply} from "../lib/rail";
 import {boardCacheMs, directions, londonTime, minute, readPaid, readPublic, type Board, type Direction} from "../lib/rail";
 
+import {RailQuota} from "./quota";
+
+const quota=new RailQuota();
 let last: Board|undefined;
 const pauseUntil=new Map<string,number>();
 async function query(url:URL,token?:string) {
@@ -11,6 +14,10 @@ async function query(url:URL,token?:string) {
       ...(token?{Authorization:"Bearer "+token}:{})},
     signal:AbortSignal.timeout(4800),redirect:"error"
   });
+  if(url.hostname==="data.rtt.io" && url.pathname==="/gb-nr/location"){
+    const counts=quota.observe(response.headers,Date.now());
+    console.log("RTT remaining: "+(counts||"headers unavailable")+" (HTTP "+response.status+")");
+  }
   if(!response.ok){
     const delay=Number(response.headers.get("Retry-After"));
     if(delay>0||response.status===429)pauseUntil.set(url.host,Date.now()+Math.max(45000,(delay||60)*1000));
@@ -55,12 +62,12 @@ async function access(){
   return session.token;
 }
 
-const requests:number[]=[];
+
 async function location(code:string,start:number,minutes:number,token:string,now:number){
   const url=new URL("https://data.rtt.io/gb-nr/location");
   url.search=new URLSearchParams({code,detailed:"true",timeFrom:new Date(start).toISOString(),
     timeWindow:String(minutes)}).toString();
-  requests.push(now);
+  quota.record(now);
   return await query(url,token) as RttReply;
 }
 
@@ -73,7 +80,7 @@ async function localSchedule(now:number,token:string,date?:string){
   // An already warm board will not need another pair within this minute.
   // This allows a cold visit followed immediately by Tomorrow (4 + 6).
   const needsLive=!!date && (!last || now+minute>=last.checked+boardCacheMs(last));
-  if(requests.length+2>(needsLive?8:10))return;
+  if(!quota.allows(2,date?"calendar":"local",now,needsLive))return;
   const start=date?midnight(date):now-40*minute;
   try{
     const [upton,wylye]=await Promise.all(["UPTNLOV","WYLYAHB"].map(async code=>
@@ -91,8 +98,10 @@ async function detailed(now:number,token:string,date?:string):Promise<Board>{
   const end=date?midnight(plusDays(date,1))+40*minute:start+1439*minute;
   const times=[start];
   if(end-start>1439*minute)times.push(start+1438*minute);
-  while(requests.length && requests[0]<=now-minute)requests.shift();
-  if(requests.length+2*times.length>(date?8:10))throw new Error("Please wait a minute");
+  if(!quota.allows(2*times.length,date?"calendar":"live",now,!!date)){
+    console.warn("RTT budget reserved, skipping "+(date?"calendar":"live")+" requests");
+    throw new Error("Limited timetable capacity");
+  }
   const main=Promise.all(directions.map(async d=>{
     const chunks=await Promise.all(times.map(time=>location(d.from,time,
       Math.min(1439,Math.ceil((end-time)/minute)),token,now)));
@@ -134,7 +143,7 @@ async function refresh(now:number,date?:string){
 }
 export async function getBoard(date?:string){
   const now=Date.now();
-  for(const [key,b] of dates)if(now-b.checked>=10*minute)dates.delete(key);
+  for(const [key,b] of dates)if(now-b.checked>=30*minute)dates.delete(key);
   if(date && dates.has(date))return dates.get(date)!;
   if(!date && last && now-last.checked<boardCacheMs(last))return last;
   // In-flight fetches belong to one Worker request. A disconnected

@@ -3,7 +3,8 @@ import { memo, useEffect, useRef, useState } from "react";
 import { ChristmasTrain, GoodsTrain, Railcar } from "./Trains";
 import type { Crossing } from "../lib/rail";
 
-import { excursion, gear, passenger, speed, puffPeriod, railY, stream, engineScale, engineLength, span, width, paintingHeight } from "../lib/motion";
+import {listen,wildlife} from "./Wildlife";
+import { attention, excursion, gear, passenger, speed, puffPeriod, railY, stream, engineScale, engineLength, span, width, paintingHeight } from "../lib/motion";
 import { atmosphere } from "./Atmosphere";
 import { illustration, skyLabel, walkDetails, type Landscape } from "../lib/landscape";
 import { OnThePath } from "./OnThePath";
@@ -26,12 +27,14 @@ function Painting({view}:{view:Landscape}){
   },[src,display,view]);
   return <div className="valley">
     <img fetchPriority="high" src={sceneUrl(display)} alt=""/>
+    <canvas width="320" height="180" className="listening" aria-hidden="true"/>
     <OnThePath view={src===sceneUrl(display)?view:display}/>
   </div>;
 }
 
 export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];view:Landscape}){
   const picture=illustration(view);
+  const festive=view.christmasEve || (view.preview && picture==="snow");
   const {accessory,name}=walkDetails(view);
   const art=useRef<HTMLDivElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
@@ -43,6 +46,9 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
   useEffect(()=>{
     const painting=art.current!, el=canvas.current!, engine=steam.current!, railcars=modern.current!;
     const g=el.getContext("2d")!;
+    const companion=painting.querySelector<HTMLCanvasElement>(".listening")!.getContext("2d")!;
+    const background=painting.querySelector<HTMLImageElement>(".valley>img")!;
+    let listening=false;
     const ducks=picture==="spring-wet";
     const weather=atmosphere(g,ducks);
     const evening=view.period==="evening";
@@ -78,6 +84,15 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
         const half=5+5*d+3*Math.sin(j*1.86+time*4);
         g.fillStyle="rgba(255,221,138,"+(edge*(1-d*.5)*intensity)+")";
         g.fillRect(fx-half,bank.y,half*2,1.8);
+      }
+    }
+    // Track each reflected bank of windows separately as the coach
+    // moves over the water. The painted channel stays fixed on resize.
+    function windows(start:number,step:number,count:number,light:boolean){
+      for(let i=0;i<count;i++){
+        const x=start+i*step;
+        if(x<200||x>940)continue;
+        for(let j=-2;j<=2;j++)riverLight(x+step*j*.16,light?.56:.105);
       }
     }
     function sparkle(x:number,y:number,r:number,a:number){
@@ -139,10 +154,12 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
       g.lineTo(1870,393);g.lineTo(1870,793);g.lineTo(111,793);
       g.lineTo(111,393);g.lineTo(138,326);g.closePath();g.clip();
       const passengerNear=!still && state.current.some(t=>t && Math.abs(t.at-clock)<(t.cargo?13000:7750));
+      let excitement=0;
       state.current.forEach((train,i)=>{
         const car=railcars.children.item(i) as HTMLElement;
         const seconds=train?(train.at-clock)/1000:Infinity;
         const run=passenger(seconds,i===1,train?.coaches,!!train?.cargo);
+        if(train && !still)excitement=Math.max(excitement,attention(run.front,run.sign));
         const visible=!!train && run.visible && !still;
         car.style.visibility=visible?"visible":"hidden";
         if(!visible)return;
@@ -151,6 +168,10 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
         headlight(run.front,lampY,run.sign,lowLight);
         glow(run.rear,lampY,14,.8,"250,74,34");
         riverLight(run.front,lowLight ? .64:.22);
+        if(train && !train.cargo){
+          const step=width*.18;
+          windows(run.left+step/2,step,Math.min(6,Math.max(2,train.coaches||2)),lowLight);
+        }
       });
       // The steam excursion leaves the stage for an expected passenger service.
       const loco=excursion(still?0:time);
@@ -178,7 +199,8 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
         headlight(tip,railY-33*scale*engineScale,sign,lowLight);
         glow(engineX+sign*9*engineScale,railY-20*scale*engineScale,13,.8,"250,74,34");
         riverLight(tip,lowLight ? .85:.32);
-        for(let i=0;i<2;i++)riverLight(engineX+sign*(100+i*206)*engineScale,lowLight ? .36:.12);
+        windows(engineX+sign*100*engineScale,sign*206*engineScale,2,lowLight);
+        if(!still)excitement=Math.max(excitement,attention(tip,sign));
         // Four exhaust beats per revolution. Reconstruct the recent trail from
         // distance rather than spawning a new particle for each screen frame.
         const elapsed=travel/speed;
@@ -200,7 +222,17 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
         }
       }
       g.restore();
+      if(excitement || listening)listen(companion,background,time,excitement,view.night);
+      listening=excitement>0;
       weather(view,time,still);
+      if(!still)wildlife(g,view,time,ducks);
+      if(festive){
+        for(let i=0;i<14;i++){
+          const x=750+i*40;
+          const phase=time*2+i*1.4;
+          sparkle(x,railY+21+Math.abs(Math.sin(i*Math.PI/4))*19,4+Math.sin(phase),.74+.24*Math.cos(phase));
+        }
+      }
       if(!still)frame=requestAnimationFrame(draw);
     }
     function refresh(){
@@ -215,15 +247,15 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
     observer.observe(painting);
     document.addEventListener("visibilitychange",refresh);
     motion.addEventListener("change",refresh);
-    return ()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener("visibilitychange",refresh);motion.removeEventListener("change",refresh)};
-  },[picture,view]);
+    return ()=>{companion.clearRect(0,0,320,180);cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener("visibilitychange",refresh);motion.removeEventListener("change",refresh)};
+  },[picture,view,festive]);
   return <div className="scenery" data-sky={view.sky} data-night={view.night} data-period={view.period} data-scene={picture} role="img" aria-label={`The green railway bridge on ${view.sky==="cloud"?"an":"a"} ${skyLabel(view.sky,view.period).toLowerCase()} ${view.season} ${view.period}. The Wylye flows through the woods on the left. A shaggy brown dog in a ${accessory} looks back from the path beside a ${name}.`}>
     <div className="painting" ref={art}>
       <Painting view={view}/>
       <div className="haze"/>
       <div className="track" style={{height:(railY/paintingHeight*100)+"%"}}>
-        <div className="steam" style={{width:engineLength/width*100+"%"}} ref={steam}><ChristmasTrain/></div>
-        <div className="sets" ref={modern}>{next.map((t,i)=><div key={i} className="crossing" style={{width:(span(t?.coaches,!!t?.cargo)*100)+"%"}}>{t?.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"} long/>:<Railcar reverse={!!i} count={t?.coaches} trainClass={t?.trainClass} green={t?.operator==="GWR"}/>}</div>)}</div>
+        <div className="steam" style={{width:engineLength/width*100+"%"}} ref={steam}><ChristmasTrain parcels={festive}/></div>
+        <div className="sets" ref={modern}>{next.map((t,i)=><div key={i} className="crossing" style={{width:(span(t?.coaches,!!t?.cargo)*100)+"%"}}>{t?.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"} containers={t.operator==="Container train"} long/>:<Railcar swr={t?.operator==="South Western Railway"||t?.operator==="SW"} reverse={!!i} count={t?.coaches} trainClass={t?.trainClass} green={t?.operator==="GWR"}/>}</div>)}</div>
       </div>
       <canvas ref={canvas}/>
     </div>

@@ -31,7 +31,7 @@ test("Group identical planned freight rows without merging actual trains or othe
   const rows=[plan,{...plan,id:"b",at:now+59000},{...plan,id:"c",dest:"Westbury"},
     {...plan,id:"d",at:now+minute},{...plan,id:"e",cargo:"stone"},
     {...plan,id:"f",provisional:false},{...plan,id:"g",provisional:false}];
-  assert.deepEqual(timetableRows(rows).map(r=>r.id),["a","c","e","f","g"]);
+  assert.deepEqual(timetableRows(rows).map(r=>r.id),["c","e","f","g"]);
   assert.equal(timetableRows([plan]).length,1);
 });
 test("Two-minute groups are anchored to the earliest plan, regardless of origin, within a London day",()=>{

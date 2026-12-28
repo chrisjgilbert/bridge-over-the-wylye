@@ -9,12 +9,22 @@ appear near the predicted crossing time. Reduced motion follows the device setti
 
 ![A blue tit in the bluebells and a shaggy brown dog on the woodland path under Sherrington Viaduct](public/scenes/spring.webp)
 
+## On a phone
+
+Add the board to the Home Screen to launch **Wylye Trains** in its own
+window. The manifest opens the local weather view. A connection is required
+for fresh estimates. No offline train data or push subscription is installed.
+
 ## The river through the year
 
 Open **Scenes** by the clock to choose a season, the weather and the time of
 day. The 22 paintings combine with animated light and weather to make 96
 views of the woodland walk. Selecting a view changes only the illustration.
-The train feed and clock stay live. **Use local weather** returns to Sherrington
+The train feed and clock stay live. The dog perks up as the illustrated steam
+engine and approaching services pass. Look for a kingfisher on dry days,
+ducklings in spring, fireflies after dusk in summer and falling autumn conkers.
+On Christmas Eve, watch the tender for presents. The winter snow night preview
+lets you see them year-round. **Use local weather** returns to Sherrington
 as it is now. A shared preview keeps its settings in the URL.
 
 | Season | Morning | Afternoon | Evening | Night |
@@ -89,7 +99,11 @@ The number of wagons, colours and loads in the drawing are illustrative.
 
 With detailed Realtime Trains access, the server matches dated service IDs
 and working times at both stations, including non-stopping passes. The next
-seven days can be browsed. Planned goods trains count down until the estimated
+seven days can be browsed. RTT paths marked as running only when required
+appear as Optional. They can take a ticket once the approach station reports
+the movement. A reported train replaces a matching nearby plan. Container
+terminal names suggest intermodal traffic, including empty returns.
+Other planned goods trains count down until the estimated
 crossing, with a warning that they may not run. Only reported freight can
 trigger a passing animation or count towards a walk. Confirmed services
 take priority over a planned path in the same minute.
@@ -114,9 +128,27 @@ reduce API use, but multiple Worker instances can still share the same quota.
 If detailed access fails, the current board falls back to Trainiac.
 No API key is needed for the basic board.
 
+### Monitoring the Hobbyist plan
+
+Filter server logs for `RTT remaining` to see the provider's remaining
+minute, hour, day and week allowances on location responses. The monitor uses
+the [RTT rate headers](https://github.com/realtimetrains/api-specification/blob/main/specification/main.yml).
+No credentials or raw responses are logged by this monitor. When headers
+are absent, local rolling counters still apply. These cover location calls
+per Worker, with caps of 10/minute, 100/hour, 1,000/day and 10,000/week.
+Calendar requests leave 10% of each longer budget for live updates, and
+optional local pass lookups leave 3%. A minute with a pending live refresh
+reserves two calls. Future dates are cached for 30 minutes on the Worker.
+A 429 pauses upstream calls according to Retry-After. Multiple cold instances
+can still compete for quota. There is no central usage database.
+
 ## Steam specials
 
-The diary is curated in `lib/specials.ts`. Check the linked operator itinerary
+The diary is curated in `lib/specials.ts`. Run `npm run steam:review` weekly
+to list upcoming trips, links and entries due for review. Look for newly
+advertised routes as well. Recheck every 30 days, weekly inside a fortnight
+and daily in the final two days. Update `checked` after verifying each entry.
+The diary marks overdue checks. Check the linked operator itinerary
 for steam haulage specifically between Salisbury and Westbury. Check again
 near departure and remove cancellations or changes of route or traction.
 Use the UK date of the local leg. Past entries drop out automatically.

@@ -52,3 +52,25 @@ export function stream(progress:number) {
 export function span(coaches=2,freight=false){
   return (freight?(12*145+228)/260:Math.max(2,Math.min(6,coaches)))*coachFraction;
 }
+
+// The nose of a real service reaches the middle before its centre does.
+// A small lead gives the dog time to listen before the cab appears.
+export function attention(front:number,sign:number){
+  const distance=(front-1118)*sign;
+  const t=Math.min(1,(distance+1140)/450,(1000-distance)/570);
+  return t<=0?0:t*t*(3-2*t);
+}
+
+// A chain of three short bones. The tuft follows the root with a delay.
+export function wag(time:number,energy:number){
+  let x=1258,y=641;
+  const joints=[{x,y}];
+  for(let i=0;i<3;i++){
+    const angle=[1.02,.89,.38][i]+energy*(.64*Math.sin(time*11-i*.6)-.57);
+    const length=[20,23,24][i];
+    x+=length*Math.cos(angle);
+    y+=length*Math.sin(angle);
+    joints.push({x,y});
+  }
+  return joints;
+}

@@ -8,7 +8,7 @@ export type Season = typeof seasons[number];
 export type Sky = typeof skies[number];
 export type Weather = { sky:Sky; at:number; night:boolean; provider:"Open-Meteo"|"MET Norway" };
 export type Setting = { season:Season; sky:Sky; period:Period };
-export type Landscape = Setting & { night:boolean; preview:boolean; report:Weather["provider"]|null };
+export type Landscape = Setting & { christmasEve?:boolean; night:boolean; preview:boolean; report:Weather["provider"]|null };
 export const labels: Record<Sky,string> = {
   clear:"Sunny", cloud:"Overcast", mist:"Misty", rain:"Rainy", storm:"Stormy", snow:"Snowy"
 };
@@ -92,7 +92,8 @@ export function previewScene(value:string|null):Landscape|null {
 export function automaticScene(now:number,weather?:Weather|null):Landscape {
   const info=weather && recent(weather.at,now) && skies.includes(weather.sky) ? weather : null;
   const period=dayPeriod(now);
-  return {season:localSeason(now),sky:info?.sky??"clear",period,night:period==="night",preview:false,report:info?.provider??null};
+  const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/London"}).format(now);
+  return {christmasEve:day.endsWith("-12-24"),season:localSeason(now),sky:info?.sky??"clear",period,night:period==="night",preview:false,report:info?.provider??null};
 }
 
 export function illustration({season,sky,period}:Setting){

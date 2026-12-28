@@ -8,6 +8,7 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "steam:review": "node --experimental-strip-types scripts/review-steam.mjs",
     "design:install": "npx --yes impeccable@4.13.21 install --providers=codex --project --no-hooks --yes",
     "dev": "next dev",
     "build": "next build",

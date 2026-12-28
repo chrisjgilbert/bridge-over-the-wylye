@@ -12,6 +12,7 @@ export type Crossing = {
   cargo?: "goods" | "stone" | "engineering";
   localTiming?: boolean;
   provisional?: boolean;
+  asRequired?: boolean;
   coaches?: number;
   trainClass?: string;
   source: "forecast" | "timetable" | "demo";
@@ -38,9 +39,14 @@ export function retainBoard(previous:Board|null,latest:Board|null,now:number){
 // neighbours cannot swallow a later train. Never combine movement reports.
 export function timetableRows(track:Crossing[]){
   const plans=new Map<string,number>();
-  const priority=(t:Crossing)=>t.provisional && t.cargo==="engineering"?1:0;
+  const reports=track.filter(t=>t.cargo&&!t.provisional);
+  const scheduled=track.filter(t=>t.cargo&&t.provisional&&!t.asRequired);
+  const samePath=(r:Crossing,t:Crossing)=>r.dest===t.dest && Math.abs(r.at-t.at)<=2*minute &&
+    (r.cargo==="stone")===(t.cargo==="stone") && dayKey(r.at)===dayKey(t.at);
+  const priority=(t:Crossing)=>t.asRequired?-1:t.provisional && t.cargo==="engineering"?1:0;
   return [...track].sort((a,b)=>a.at-b.at || priority(b)-priority(a)).filter(t=>{
     if(!t.provisional || !t.cargo)return true;
+    if(reports.some(r=>samePath(r,t)) || (t.asRequired&&scheduled.some(r=>samePath(r,t))))return false;
     // Amended engineering paths may be marked as generic freight.
     // A different load (e.g. stone) still has its own row.
     const key=[dayKey(t.at),t.cargo==="engineering"?"goods":t.cargo,t.dest].join("|");
@@ -117,9 +123,11 @@ export const hold=(t:Crossing)=>t.provisional?0:t.cargo?13000:6500;
 // in the same display minute. Never announce an unreported train as passing.
 export function nextTicket(track:Crossing[]|null,now:number){
   if(!track)return null;
-  const first=track.find(t=>t.at+hold(t)>now);
+  // Optional paths stay in the diary until the approach station reports a pass.
+  const eligible=(t:Crossing)=>!(t.asRequired&&t.provisional) && t.at+hold(t)>now;
+  const first=track.find(eligible);
   if(!first?.provisional)return first;
-  const slot=track.filter(t=>Math.floor(t.at/minute)===Math.floor(first.at/minute)&&t.at+hold(t)>now);
+  const slot=track.filter(t=>Math.floor(t.at/minute)===Math.floor(first.at/minute)&&eligible(t));
   const confirmed=slot.find(t=>!t.provisional);
   if(confirmed)return confirmed;
   const destinations=[...new Set(slot.map(t=>t.dest))];
@@ -147,8 +155,9 @@ function goods(id:string,at:number,dest:string,origin:string,reported:boolean):C
     yards.some(y=>/^Westbury Down T\.?C\.?$/i.test(y)) &&
     engineerPaths.has(id.split(":")[1]);
   const stone=/whatley|merehead|aggregate|hanson|foster yeoman/i.test(origin+" "+dest);
+  const container=/southampton (?:m\.?c\.?t\.?|maritime)|london gateway|wentloog freightliner/i.test(origin+" "+dest);
   return {id,at,dest:dest.replace(/\s*\(?(?:flhh|fhh|gbrf|dbs)\)?$/i,"").trim(),
-    operator:engineering?"Engineering train":stone?"Stone train":"Goods train",
+    operator:engineering?"Engineering train":stone?"Stone train":container?"Container train":"Goods train",
     cargo:engineering?"engineering":stone?"stone":"goods",
     source:reported?"forecast":"timetable",provisional:!reported};
 }
@@ -187,7 +196,7 @@ type Allocation={allocationIndex?:number;leadingClass?:string;passengerVehicles?
   allocationItems?:{stockType?:string;identity?:string;identitySuppressed?:boolean}[]};
 type Timing={scheduleInternal?:string;scheduleAdvertised?:string;realtimeActual?:string;realtimeForecast?:string;isCancelled?:boolean};
 export type RttReply = { systemStatus?:{rttCore?:string}; services: {
-  scheduleMetadata:{uniqueIdentity:string;trainReportingIdentity?:string;stpIndicator?:string;operator?:{code:string;name:string};modeType:string;inPassengerService?:boolean;allocations?:Allocation[]|Record<string,Allocation>};
+  scheduleMetadata:{uniqueIdentity:string;trainReportingIdentity?:string;stpIndicator?:string;runsAsRequired?:boolean;operator?:{code:string;name:string};modeType:string;inPassengerService?:boolean;allocations?:Allocation[]|Record<string,Allocation>};
   temporalData:{displayAs?:string;departure?:Timing;arrival?:Timing;pass?:Timing};
   origin?:{location:{description:string}}[];
   destination:{location:{description:string}}[];
@@ -244,7 +253,9 @@ export function readPaid(reply:RttReply,d:Direction,now:number,other?:RttReply,u
       const span=planned(arr)-planned(dep);
       const offset=span>=16*minute && span<=45*minute ? span*(d.from==="WMN" ? .34 : .66) : freightMinutes(d)*minute;
       const at=nearby??((time?Date.parse(time):planned(dep))+Math.round(offset));
-      items.push({...goods(meta.uniqueIdentity,at,dest,s.origin?.[0]?.location?.description||"",!!(live&&dep.realtimeActual)),localTiming:nearby!==undefined});
+      const reported=!!(live&&dep.realtimeActual);
+      items.push({...goods(meta.uniqueIdentity,at,dest,s.origin?.[0]?.location?.description||"",reported),
+        asRequired:!reported && meta.runsAsRequired===true,localTiming:nearby!==undefined});
       continue;
     }
     if(meta.inPassengerService!==true && (times.pass||meta.trainReportingIdentity))continue;

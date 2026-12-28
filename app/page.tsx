@@ -31,7 +31,7 @@ function Countdown({train,now}:{train:Crossing;now:number}){
 function Ticket({t,i,now,loading}:{t:Crossing|null|undefined;i:number;now:number;loading:boolean}){
   const cls=t?.trainClass;
   const arrow=i?<MoveLeft size={23} strokeWidth={2.2}/>:<MoveRight size={23} strokeWidth={2.2}/>;
-  const type=cls==="158"?"Class 158 Sprinter":cls==="166"?"Class 166 Turbo":cls==="165"?"Class 165 Turbo":cls?"Class "+cls:"Passenger train";
+  const type=cls==="158"?"Class 158 Sprinter":cls==="159"?"Class 159":cls==="166"?"Class 166 Turbo":cls==="165"?"Class 165 Turbo":cls?"Class "+cls:"Passenger train";
   const description=t?.cargo?"To "+shortName(t.dest):t?[t.operator,type,t.coaches?t.coaches+(t.coaches===1?" coach":" coaches"):null].filter(Boolean).join("  ·  "):"";
   const dest=t?.cargo?t.operator:t?shortName(t.dest):"";
   const green=t?.operator==="GWR";
@@ -42,7 +42,7 @@ function Ticket({t,i,now,loading}:{t:Crossing|null|undefined;i:number;now:number
         {t?<div key={t.id} className="enter">
           <h2 className={dest.length>20?"long":dest.length>16?"medium":""}>{dest}</h2>
           <div className="portrait" role="img" aria-label={t?.cargo?t.operator:(green?"Illustration in GWR green":"Illustrative passenger train")+(t.coaches?", "+t.coaches+" coaches":"")}>
-            {t.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"}/>:<Railcar green={green} reverse={!!i} trainClass={cls} count={t.coaches||2}/>}
+            {t.cargo?<GoodsTrain reverse={!!i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"} containers={t.operator==="Container train"}/>:<Railcar swr={t?.operator==="South Western Railway"||t?.operator==="SW"} green={green} reverse={!!i} trainClass={cls} count={t.coaches||2}/>}
           </div>
           <p>{description}{t.provisional&&<strong className="uncertain">May not run</strong>}</p>
         </div>:<div className="waiting">
@@ -119,7 +119,7 @@ export default function Page(){
   const loading=checking&&!current;
   const tickets=(current?.tracks??[null,null]).map(track=>nextTicket(track,now));
   const [first,second]=tickets.map(t=>t?.provisional?undefined:t??undefined);
-  const next=useMemo(()=>[first,second],[first?.id,second?.id,first?.at,second?.at,first?.coaches,second?.coaches,first?.trainClass,second?.trainClass,first?.cargo,second?.cargo]);
+  const next=useMemo(()=>[first,second],[first?.id,second?.id,first?.at,second?.at,first?.coaches,second?.coaches,first?.trainClass,second?.trainClass,first?.cargo,second?.cargo,first?.operator,second?.operator]);
   return <main>
     <section className="hero">
       {view && <Scene next={next} view={view}/>}

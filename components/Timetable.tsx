@@ -2,7 +2,7 @@
 import {memo,useEffect,useState} from "react";
 import {CalendarDays,ChevronDown,Footprints,MoveLeft,MoveRight} from "lucide-react";
 import {dayKey,plusDays,directions,londonTime,shortName,walk,type Board} from "../lib/rail";
-import {upcomingSpecials} from "../lib/specials";
+import {upcomingSpecials,reviewDue} from "../lib/specials";
 import {ChristmasTrain,GoodsTrain,Railcar} from "./Trains";
 
 const heading=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long"});
@@ -16,14 +16,18 @@ function SteamDiary({today}:{today:string}){
     <summary>
       <span className="engraving"><ChristmasTrain compact/></span>
       <span className="tour-label">Steam specials</span>
-      <span className="tour-date">From {date(tours[0].day)}</span>
+      <span className="tour-date">{tours[0].day===today?"Today":date(tours[0].day)}</span>
       <ChevronDown size={18} aria-hidden="true"/>
     </summary>
     <div className="tour-body">
-      <p>These steam tours may cross the Wylye. Bridge times are still to be confirmed.</p>
+      <p>These tours may cross the bridge. Check the operator’s route before setting out.</p>
       {tours.map(t=><a key={t.source} href={t.source} target="_blank" rel="noopener noreferrer">
         <time dateTime={t.day}>{date(t.day)}</time>
-        <span><strong>{t.name}</strong>{t.route}</span>
+        <span><strong>{t.name}</strong>
+          <span className="steam-direction">{t.from==="Salisbury"?<MoveLeft aria-hidden="true"/>:<MoveRight aria-hidden="true"/>}From {t.from}</span>
+          {t.route}
+          <small>{reviewDue(t,today)?"Route due for review":"Route checked "+date(t.checked)} · Bridge time unconfirmed</small>
+        </span>
         <span>Tour details ↗</span>
       </a>)}
     </div>
@@ -78,6 +82,8 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
         </div>
       </div>
       <h4 aria-live="polite">{now?heading.format(noon):"Today"}</h4>
+      {!goods && upcomingSpecials(day).filter(t=>t.day===day).map(t=>
+        <p className="steam-today" key={t.source}><a href={t.source} target="_blank" rel="noopener noreferrer">{t.name}</a> may pass from {t.from}. Bridge time unconfirmed.</p>)}
       {!goods && slot && !partial && <div className="walk">
         <Footprints aria-hidden="true" size={27}/>
         <div><strong>A good time for a walk</strong>
@@ -91,14 +97,14 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
         {loading||results===undefined?"Checking times…":!results?"Timetable unavailable. Choose another day or try again shortly.":<>
           {partial&&"One direction is unavailable. "}
           {rolling&&"Only services within the next 24 hours can appear here. "}
-          {results.freight==="detailed"?"Planned freight may not run.":results.freight==="offline"?"Goods train reports are unavailable.":results.freight==="partial"?"Some goods train reports are unavailable.":"Goods trains appear only after a matching local movement report."}
+          {results.freight==="detailed"?(trains.some(t=>t.asRequired)?"Optional trains run only when needed. Planned freight may not run.":"Planned freight may not run."):results.freight==="offline"?"Goods train reports are unavailable.":results.freight==="partial"?"Some goods train reports are unavailable.":"Goods trains appear only after a matching local movement report."}
           {trains.length===0&&<strong>{goods?rolling?"No advance goods times available.":"No goods trains listed for this date.":rolling?"Tomorrow’s times aren’t available yet.":"No more trains listed for this day."}</strong>}
         </>}
       </div>
       {trains.length>0&&<ol className="running">
         {trains.map(t=><li key={t.i+t.id} className={t.cargo?"goods":""}>
-          <div className="when"><time dateTime={new Date(t.at).toISOString()}>{londonTime.format(t.at)}</time><small>{t.provisional?"Planned":t.source==="forecast"?"Est.":"Due"}</small></div>
-          <div className="little" aria-hidden="true">{t.cargo?<GoodsTrain compact reverse={!!t.i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"}/>:<Railcar green={t.operator==="GWR"} compact reverse={!!t.i} trainClass={t.trainClass}/>}</div>
+          <div className="when"><time dateTime={new Date(t.at).toISOString()}>{londonTime.format(t.at)}</time><small>{t.asRequired?"Optional":t.provisional?"Planned":t.source==="forecast"?"Est.":"Due"}</small></div>
+          <div className="little" aria-hidden="true">{t.cargo?<GoodsTrain compact reverse={!!t.i} stone={t.cargo==="stone"} engineering={t.cargo==="engineering"} containers={t.operator==="Container train"}/>:<Railcar swr={t?.operator==="South Western Railway"||t?.operator==="SW"} green={t.operator==="GWR"} compact reverse={!!t.i} trainClass={t.trainClass}/>}</div>
           <div className="place"><strong>{shortName(t.dest)}</strong>
             <small>{t.operator}{!!t.coaches&&" · "+t.coaches+(t.coaches===1?" coach":" coaches")}</small></div>
           <div className={"from "+(t.i?"west":"")}>{t.i?<MoveLeft aria-hidden="true"/>:<MoveRight aria-hidden="true"/>}From {directions[t.i].label}</div>
