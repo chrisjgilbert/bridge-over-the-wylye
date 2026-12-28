@@ -5,28 +5,34 @@ import type { Crossing } from "../lib/rail";
 
 import { excursion, gear, passenger, speed, puffPeriod, railY, stream, engineScale, engineLength, coachFraction, width, paintingHeight } from "../lib/motion";
 import { atmosphere } from "./Atmosphere";
-import { illustration, skyLabel, type Landscape } from "../lib/landscape";
+import { illustration, skyLabel, walkDetails, type Landscape } from "../lib/landscape";
+import { OnThePath } from "./OnThePath";
 
 // Wait for the next watercolour to decode before exchanging pictures. The
 // track and its animation clock remain mounted during every scene change.
-function Painting({picture}:{picture:string}){
-  const src=`/scenes/${picture}.webp?v=woodland`;
-  const [display,setDisplay]=useState(src);
+const sceneUrl=(view:Landscape)=>`/scenes/${illustration(view)}.webp?v=woodland`;
+function Painting({view}:{view:Landscape}){
+  const [display,setDisplay]=useState(view);
+  const src=sceneUrl(view);
   useEffect(()=>{
-    if(display===src)return;
+    if(sceneUrl(display)===src)return;
     let current=true;
     const nextImage=new Image();
     nextImage.src=src;
-    nextImage.decode().then(()=>{if(current)setDisplay(src)}).catch(()=>{
-      if(current && nextImage.naturalWidth)setDisplay(src);
+    nextImage.decode().then(()=>{if(current)setDisplay(view)}).catch(()=>{
+      if(current && nextImage.naturalWidth)setDisplay(view);
     });
     return ()=>{current=false};
-  },[src,display]);
-  return <img className="valley" fetchPriority="high" src={display} alt=""/>;
+  },[src,display,view]);
+  return <div className="valley">
+    <img fetchPriority="high" src={sceneUrl(display)} alt=""/>
+    <OnThePath view={src===sceneUrl(display)?view:display}/>
+  </div>;
 }
 
 export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];view:Landscape}){
   const picture=illustration(view);
+  const {accessory,name}=walkDetails(view);
   const art=useRef<HTMLDivElement>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
   const steam=useRef<HTMLDivElement>(null);
@@ -151,6 +157,12 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
       const {tip,sign,travel}=loco;
       const engineX=tip-711*sign*engineScale;
       const shown=loco.onStage&&!passengerNear;
+      // A little brass glint in the scarf as the engine passes the dog.
+      const passing=Math.abs(tip-1118);
+      if(shown && !still && passing<70){
+        const shine=1-passing/70;
+        sparkle(1122,660,11*shine,shine);
+      }
       engine.style.transform="translate3d("+(engineX*w/width)+"px,0,0) scaleX("+sign+")";
       engine.style.opacity=shown?"1":"0";
       if(shown){
@@ -205,9 +217,9 @@ export const Scene=memo(function Scene({next,view}:{next:(Crossing|undefined)[];
     motion.addEventListener("change",refresh);
     return ()=>{cancelAnimationFrame(frame);observer.disconnect();document.removeEventListener("visibilitychange",refresh);motion.removeEventListener("change",refresh)};
   },[picture,view]);
-  return <div className="scenery" data-sky={view.sky} data-night={view.night} data-period={view.period} data-scene={picture} role="img" aria-label={`The green railway bridge on ${view.sky==="cloud"?"an":"a"} ${skyLabel(view.sky,view.period).toLowerCase()} ${view.season} ${view.period}. The Wylye flows through the woods on the left. A shaggy brown dog looks back from the path under the right span.`}>
+  return <div className="scenery" data-sky={view.sky} data-night={view.night} data-period={view.period} data-scene={picture} role="img" aria-label={`The green railway bridge on ${view.sky==="cloud"?"an":"a"} ${skyLabel(view.sky,view.period).toLowerCase()} ${view.season} ${view.period}. The Wylye flows through the woods on the left. A shaggy brown dog in a ${accessory} looks back from the path beside a ${name}.`}>
     <div className="painting" ref={art}>
-      <Painting picture={picture}/>
+      <Painting view={view}/>
       <div className="haze"/>
       <div className="track" style={{height:(railY/paintingHeight*100)+"%"}}>
         <div className="steam" style={{width:engineLength/width*100+"%"}} ref={steam}><ChristmasTrain/></div>

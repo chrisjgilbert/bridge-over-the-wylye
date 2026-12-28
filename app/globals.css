@@ -48,7 +48,7 @@ h3{font-size:14px;letter-spacing:.21em;color:#ffe2a6;text-align:center}
 .berry{--accent:#913d32}
 .stock{position:relative;display:grid;grid-template-columns:67% 1px 1fr;align-items:center;height:100%;min-height:199px;padding:0;isolation:isolate;border-radius:17px;background:radial-gradient(ellipse 65% 100% at 30% 45%,#fff9eb,#fcf1d9),var(--paper);mask:radial-gradient(11px at 67% 0,transparent 94%,black 100%) top/100% 51% no-repeat,radial-gradient(11px at 67% 100%,transparent 94%,black 100%) bottom/100% 51% no-repeat}
 .stock:before{content:"";position:absolute;inset:6px;border:1px solid #bda06db8;border-radius:12px;pointer-events:none;z-index:-1}
-.stock:after{content:"";position:absolute;inset:0;z-index:-2;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='155' height='155'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.13' d='M0 0H155V155H0Z'/%3E%3C/svg%3E");mix-blend-mode:multiply}
+.stock:after,.guard-paper:after{content:"";position:absolute;inset:0;z-index:-2;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='155' height='155'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.13' d='M0 0H155V155H0Z'/%3E%3C/svg%3E");mix-blend-mode:multiply}
 .trip{min-width:0;padding:22px 4.2cqw 21px 4.7cqw}
 .direction{gap:10px;color:var(--accent)}
 .caps{font-size:clamp(12px,2.45cqw,15px);letter-spacing:.115em;line-height:1.1}
@@ -256,3 +256,106 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
 .scenery[data-night=true]:is([data-sky=clear],[data-scene=snow]) .haze{background:linear-gradient(#02133433,#0213310a 44%,#06214820)}
 .scenery[data-sky=storm] .haze:before{content:"";position:absolute;inset:0;background:linear-gradient(#0b163c9c,#14346642,transparent)}
 .scenery[data-sky=mist] .haze:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 10%,#b0c5d735 50%,#e8ece633)}
+
+/* The same viewBox as the landscape keeps the scarf tucked under his chin. */
+.valley>img,.path-friends{position:absolute;inset:0;display:block;width:100%;height:100%}
+.red-scarf,.visitor{filter:drop-shadow(0 2px 1.5px #29141780)}
+.scenery[data-night=true] .path-friends{filter:brightness(.87) saturate(.88)}
+.fringe{transform-origin:55px 61px;animation:breeze 4.3s ease-in-out infinite}
+[data-sky=storm] .fringe{animation-duration:1.85s}
+@keyframes breeze{0%,65%,100%{transform:rotate(0)}35%{transform:rotate(-7deg)}81%{transform:rotate(-3deg)}}
+.robin{animation:robin-hop 8s linear infinite}
+.robin-shadow{animation:hop-shadow 8s linear infinite}
+@keyframes hop-shadow{
+  0%,14%,90%,100%{transform:none}
+  22%,82%{transform:translateX(30px)}
+}
+@keyframes robin-hop{
+  0%,14%,90%,100%{transform:none}
+  16%,88%{transform:translate(8px,-14px) rotate(-7deg)}
+  18%,86%{transform:translate(16px,0)}
+  20%,84%{transform:translate(23px,-11px) rotate(-4deg)}
+  22%,34%,55%,82%{transform:translate(30px,0)}
+  43%,46%{transform:translate(30px,0) rotate(15deg)}
+}
+.hedgehog{animation:snuffle 5.8s ease-in-out infinite;transform-origin:-16px 0}
+@keyframes snuffle{0%,18%,60%,100%{transform:none}31%,48%{transform:rotate(-8deg)}40%{transform:rotate(-5deg)}}
+.bee{animation:buzz 6s ease-in-out infinite}
+.butterfly{animation:meander 9s ease-in-out infinite}
+.wing{transform-origin:0 0;animation:wings .44s ease-in-out infinite alternate}
+.wing+.wing{animation-name:other-wing}
+@keyframes buzz{
+  0%,100%{transform:translate(-68px,36px) rotate(-8deg)}
+  23%{transform:translate(-24px,-15px) rotate(-20deg)}
+  53%,64%{transform:translate(45px,23px)}
+  58%{transform:translate(41px,16px)}
+  85%{transform:translate(-34px,49px) rotate(9deg)}
+}
+@keyframes meander{
+  0%,100%{transform:translate(-84px,50px) rotate(24deg)}
+  28%{transform:translate(-18px,-24px) rotate(40deg)}
+  56%{transform:translate(42px,4px) rotate(19deg)}
+  83%{transform:translate(-58px,16px) rotate(-28deg)}
+}
+@keyframes wings{to{transform:perspective(110px) rotateY(58deg)}}
+@keyframes other-wing{to{transform:perspective(110px) rotateY(-58deg)}}
+
+/* A third, smaller railway ticket. The predictions and their disclaimer
+   stay together above the picture hunt. */
+.estimate-note{max-width:1240px;margin:0 auto;padding:13px 0 19px;color:#c4d3e1;font-size:14px;text-align:center}
+.guard-pass{--stub:24%;--paper:#ffefc8;max-width:1240px;margin:0 auto;filter:drop-shadow(0 5px 7px #02102266)}
+.guard-paper{
+  display:grid;grid-template-columns:var(--stub) 1fr;position:relative;isolation:isolate;
+  color:#2d302b;border-radius:13px;min-height:156px;overflow:hidden;
+  background:radial-gradient(ellipse 72% 138% at 59% 40%,#fff8df,#f5da9f);
+  mask:radial-gradient(10px at var(--stub) 0,transparent 94%,black 100%) top/100% 51% no-repeat,
+    radial-gradient(10px at var(--stub) 100%,transparent 94%,black 100%) bottom/100% 51% no-repeat
+}
+.guard-paper:before,.guard-stub:before{
+  content:"";position:absolute;inset:6px;border:3px double #b48b538c;pointer-events:none;border-radius:8px
+}
+.guard-paper:before{left:calc(var(--stub) + 6px)}
+.guard-stub{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;
+  text-align:center;gap:10px;padding:20px 18px;color:var(--paper);
+  background:repeating-linear-gradient(115deg,#fff8ba08 0 1px,transparent 1px 4px),radial-gradient(#215b50,#113c38);
+  border-right:2px dashed #c59d65
+}
+.guard-stub:before{border-color:#f5d39191}
+.guard-stub h2{font:700 clamp(23px,2.4vw,31px)/1 Fraunces,Georgia,serif;letter-spacing:-.04em;max-width:8em;min-height:0;margin:0;text-wrap:balance}
+.guard-railway,.guard-season{font-weight:bold;text-transform:uppercase;letter-spacing:.19em;color:#f3cf89;font-size:12px}
+.guard-season:before,.guard-season:after{content:"✦";font-size:.92em;margin:0 .65em}
+.spotting{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:14px 12px 17px;margin:0;list-style:none;align-items:start}
+.spotting li{position:relative;display:grid;justify-items:center;align-content:start;text-align:center;gap:5px}
+.spotting span{padding:0 8px;font-size:clamp(15px,1.34vw,19px);font-weight:700;line-height:1.17;text-wrap:balance;letter-spacing:-.015em}
+.clue{height:96px;width:100%;display:grid;place-items:center}
+.clue img{display:block;height:80px;width:auto;filter:drop-shadow(0 2px 1px #64442d3d)}
+.clue .little-guard{height:96px}
+.red-pair{display:block;width:77%;filter:drop-shadow(0 2px 1px #64442d3d)}
+.little-line{position:absolute;width:48%;top:48px;left:100%;transform:translate(-50%,-50%);color:#af432f}
+.spotting li:nth-child(2) .little-line{color:#19746b;width:35%;left:91%}
+@media (max-width:940px){
+  .guard-paper{min-height:140px}
+  .guard-railway,.guard-season{font-size:10px;letter-spacing:.11em}
+  .guard-stub h2{font-size:21px}.clue,.clue .little-guard{height:74px}.clue img{height:66px}
+  .little-line{top:37px;width:42%}
+}
+@media (max-width:740px),(min-width:741px) and (max-aspect-ratio:1/1){
+  .estimate-note{font-size:12px;padding:13px 0 15px}
+  .guard-pass{max-width:600px}
+  .guard-paper{display:block;mask:none}
+  .guard-paper:before{inset:52px 5px 5px}
+  .guard-stub{height:47px;flex-direction:row;justify-content:space-between;padding:6px 17px;border:0;border-bottom:2px dashed #c59d65}
+  .guard-stub:before{inset:5px}
+  .guard-railway{display:none}
+  .guard-stub h2{max-width:none;font-size:clamp(16px,4.8vw,21px)}
+  .guard-season{font-size:11px}
+  .guard-season:before,.guard-season:after{margin:0 .3em}
+  .spotting{padding:12px 7px 17px;gap:1px}
+  .clue,.clue .little-guard{height:clamp(54px,15vw,78px)}.clue img{height:clamp(41px,12vw,68px)}
+  .spotting span{font-size:clamp(12px,3.4vw,16px);padding:0 4px}
+  .little-line,.spotting li:nth-child(2) .little-line{top:clamp(27px,7.5vw,39px);width:35%}
+  .spotting li:nth-child(2) .little-line{width:20%;left:91%}
+  .red-pair{width:90%}
+}
+@media(max-width:740px){.guard-pass{max-width:530px}}

@@ -6,6 +6,7 @@ import {useLandscape} from "../components/useLandscape";
 import {skyLabel} from "../lib/landscape";
 import {ScenePicker} from "../components/ScenePicker";
 import {Scene} from "../components/Scene";
+import {GuardTicket} from "../components/GuardTicket";
 import {Railcar} from "../components/Trains";
 
 function Ornament(){
@@ -123,9 +124,12 @@ export default function Page(){
       <div className="tickets">
         {tracks.map((rows,i)=><Ticket key={i} i={i} rows={rows} now={now} loading={loading}/>)}
       </div>
-      <footer>
+      <div className="estimate-note">
         <span>{demo?"Live feed unavailable. These are example journeys.":current?"Bridge times are estimates. Train colours are illustrative.":loading?"Checking departures in both directions…":"Waiting to reconnect to the rail feed."}</span>
         {current&&<span className="source"> {current.providers.join(" + ")} · Updated {londonTime.format(current.checked)}</span>}
+      </div>
+      {view && <GuardTicket view={view}/>}
+      <footer>
         <div className="credits">
           <span>Data © Network Rail and Rail Delivery Group</span>
           {view?.preview ? <span className="preview">{view.season} · {skyLabel(view.sky,view.period)} · {view.period} preview · <a href="/" onClick={e=>{e.preventDefault();choose(null);window.scrollTo({top:0})}}>Back to local weather</a></span> :

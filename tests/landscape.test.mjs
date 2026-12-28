@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {existsSync} from "node:fs";
-import {daylight,dayPeriod,sceneKey,periods,norwegianForecast,localSeason,automaticScene,previewScene,illustration,skyFor,reportFrom,seasons,skies} from "../lib/landscape.ts";
+import {daylight,dayPeriod,sceneKey,periods,norwegianForecast,localSeason,automaticScene,previewScene,illustration,skyFor,reportFrom,seasons,skies,walkDetails} from "../lib/landscape.ts";
 const now=Date.parse("2026-12-27T15:00:00Z");
 
 test("Sherrington changes season at midnight in London, including BST",()=>{
@@ -87,6 +87,26 @@ test("All 96 scene combinations round trip, with complete, season-specific art",
   }
   assert.equal(keys.size,96);
   assert.equal(art.size,22);
+});
+test("The little guard has one scarf and a matching visitor in every scene",()=>{
+  const friends={winter:"robin",spring:"bee",summer:"butterfly",autumn:"hedgehog"};
+  const builtIn=new Set(["snow","snow-day","frost","winter","winter-morning"]);
+  const assets=new Set(["guard"]);
+  for(const season of seasons)for(const period of periods)for(const sky of skies){
+    const view={season,sky,period};
+    const {fabric,sprite,name,accessory}=walkDetails(view);
+    assert.equal(fabric===null,builtIn.has(illustration(view)));
+    assert.equal(friends[season],sprite);
+    assert.ok(name.length>0);
+    if(sky==="snow"||season==="autumn")assert.equal(accessory,"red scarf");
+    if(fabric){
+      assert.equal(accessory,fabric==="wool"?"red scarf":"red neckerchief");
+      assets.add(fabric);
+    }
+    assets.add(sprite);
+  }
+  assert.equal(assets.size,7);
+  for(const key of assets)assert.ok(existsSync(new URL("../public/walk/"+key+".webp",import.meta.url)),key);
 });
 test("Links from the first storybook keep working and unsupported settings use local weather",()=>{
   for(const [q,image] of [["winter","frost"],["winter-snow","snow"],["winter-rain","rain"],

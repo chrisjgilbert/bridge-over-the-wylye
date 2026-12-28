@@ -73,6 +73,20 @@ function RedCoach(){
     <g transform="translate(0 9)"><Bogie x={14}/><Bogie x={159}/></g>
   </g>
 }
+// Both views use the same pair, with enough separation to count each coach.
+function RedPair(){
+  return <>
+    <g transform="translate(2 0)"><RedCoach/></g>
+    <g transform="translate(208 0)"><RedCoach/></g>
+  </>
+}
+export function CarriagePair(){
+  return <svg className="red-pair" aria-hidden="true" viewBox="-4 4 418 66">
+    <path d="M12 53H395" stroke="#291f2b" strokeWidth="5"/>
+    <RedPair/>
+    <path d="M0 65H410" stroke="#685339" strokeWidth="3"/>
+  </svg>
+}
 export const ChristmasTrain=memo(function ChristmasTrain(){
   return <svg className="heritage" viewBox="0 -6 725 72" aria-hidden="true">
     <defs>
@@ -85,8 +99,7 @@ export const ChristmasTrain=memo(function ChristmasTrain(){
       <path d="M1 44h-6v5H2M515 50h202v4H515Z"/>
     </g>
     <path d="M12 48H715" stroke="#080f23" strokeWidth="5"/>
-    <g transform="translate(2 0)"><RedCoach/></g>
-    <g transform="translate(208 0)"><RedCoach/></g>
+    <RedPair/>
     <path d="M417 21q58-20 98 0" fill="#233045"/>
     <rect x="416" y="20" width="95" height="29" fill="#163e3a" stroke="#091928" strokeWidth="2"/>
     <rect x="421" y="24" width="85" height="20" fill="none" stroke="#e2b66e"/>

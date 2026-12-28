@@ -52,6 +52,21 @@ for the cream panels, green steel girders and the little brown dog. The view
 has been widened and the deck drawn level to let the trains cross the screen.
 Only the finished illustrations are distributed with this project.
 
+## Little guard’s ticket
+
+Look for the dog’s red scarf on the path. The picture ticket below the train
+times has a visitor to find in each season. Spring brings a bumblebee, summer
+a blue butterfly, autumn a hedgehog and winter a robin. The pictures match
+even on a narrow phone screen. Count the two red carriages behind the steam
+engine together, or use their picture on the ticket when the engine is away.
+These clues are for pointing and counting aloud. Nothing is scored or saved.
+
+The scarf catches a glint as the steam engine passes. The original paintings
+with neckwear keep it. The others use two small details from those paintings,
+clipped to the fabric in `components/OnThePath.tsx`. The ticket and scene
+share `walkDetails` in `lib/landscape.ts` and the ticket reuses the steam
+train’s carriage drawings.
+
 ## Run the open-source edition
 
 Use Node.js 24 and npm. This repository includes the source, tests, fonts, artwork

@@ -105,6 +105,26 @@ export function illustration({season,sky,period}:Setting){
   return season+"-cloud";
 }
 
+// Use the very same visitor and red fabric on the path and on the ticket.
+// Five of the paintings already include the scarf or neckerchief.
+const visitors = {
+  spring: {sprite:"bee", name:"bumblebee"},
+  summer: {sprite:"butterfly", name:"blue butterfly"},
+  autumn: {sprite:"hedgehog", name:"hedgehog"},
+  winter: {sprite:"robin", name:"robin"}
+} as const;
+
+export function walkDetails(view:Setting){
+  const picture=illustration(view);
+  const knitted=view.season==="autumn" || (view.season==="winter" && view.sky!=="clear") || view.sky==="snow";
+  const painted=["winter","winter-morning","frost","snow-day","snow"].includes(picture);
+  return {
+    ...visitors[view.season],
+    fabric:painted ? null : knitted ? "wool" : "cotton",
+    accessory:knitted ? "red scarf" : "red neckerchief"
+  } as const;
+}
+
 // MET Norway uses hourly intervals. Only the interval containing "now" qualifies.
 type Forecast = {properties?:{timeseries?:{time:string;data?:{
   next_1_hours?:{summary?:{symbol_code?:string}}
