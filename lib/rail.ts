@@ -17,7 +17,6 @@ export type Board = {
   checked: number;
   providers: string[];
   tracks: (Crossing[] | null)[];
-  recent?: Crossing[][];
 };
 export const minute = 60000;
 export const londonTime = new Intl.DateTimeFormat("en-GB", {
@@ -52,14 +51,13 @@ function usable(t?:Reading) {
 function operator(code?:string, name?:string){
   return code==="GW"||name==="Great Western Railway" ? "GWR" : name || code || "Passenger";
 }
-function tidy(items:Crossing[],now:number,recent?:Crossing[]){
-  if(recent)recent.push(...items.filter(t=>t.dest && t.at<now-6500 && t.at>=now-20*minute));
+function tidy(items:Crossing[],now:number){
   const seen=new Set<string>();
   return items.filter(s=>s.at>=now-6500 && s.at<now+24*60*minute && s.dest)
     .sort((a,b)=>a.at-b.at)
     .filter(s=>{if(seen.has(s.id))return false; seen.add(s.id);return true;}).slice(0,6);
 }
-export function readPublic(reply:Reply, d:Direction, now:number,recent?:Crossing[]) {
+export function readPublic(reply:Reply, d:Direction, now:number) {
   if(reply.type!=="ok"||!Array.isArray(reply.data)||!(Math.abs(now-Date.parse(reply.generated_at))<4*minute))
     throw new Error("No recent timetable");
   const healthy=reply.live_data?.type==="arriving";
@@ -69,18 +67,17 @@ export function readPublic(reply:Reply, d:Direction, now:number,recent?:Crossing
     const call=service.calling_points?.find(p=>p.station?.crs===d.to);
     if(!call||!usable(call.time))continue;
     const dep=service.departs, arrival=call.time;
-    const at=crossing(d,dep.estimate?.at||dep.scheduled, dep.estimate?.at?arrival.estimate?.at:arrival.scheduled);
-    if(arrival.estimate?.type==="actual" && (!recent || at>=now-6500))continue;
+    if(arrival.estimate?.type==="actual")continue;
     const src=service.train.operator;
     items.push({
       id:(service.train.uid||service.train.headcode||"")+dep.scheduled,
       dest:service.destination?.name, operator:operator(src?.code,src?.name),
-      at,
+      at:crossing(d,dep.estimate?.at||dep.scheduled, dep.estimate?.at?arrival.estimate?.at:arrival.scheduled),
       source:healthy&&dep.estimate?.at?"forecast":"timetable",
       coaches:service.coaches&&service.coaches>0?service.coaches:undefined
     });
   }
-  return tidy(items,now,recent);
+  return tidy(items,now);
 }
 
 // Realtime Trains NG optional detailed entitlements. Only expose the relevant
@@ -93,7 +90,7 @@ type RttReply = { systemStatus?:{rttCore?:string}; services: {
   destination:{location:{description:string}}[];
   locationMetadata?:{allocationIndex?:number;numberOfVehicles?:number}
 }[] };
-export function readPaid(reply:RttReply,d:Direction,now:number,recent?:Crossing[]){
+export function readPaid(reply:RttReply,d:Direction,now:number){
   if(!Array.isArray(reply.services))throw new Error("No service list");
   const items:Crossing[]=[];
   for(const s of reply.services){
@@ -115,7 +112,7 @@ export function readPaid(reply:RttReply,d:Direction,now:number,recent?:Crossing[
       trainClass:/^\d{2,3}$/.test(cls)?cls:undefined
     });
   }
-  return tidy(items,now,recent);
+  return tidy(items,now);
 }
 
 export function example(now:number,epoch:number) {

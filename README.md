@@ -2,7 +2,7 @@
 
 [Watch the live board](https://bridgeoverthewylye.com)
 
-An illustrated train board and public train book for Sherrington Viaduct in Wiltshire.
+A read-only, illustrated train board for Sherrington Viaduct in Wiltshire.
 Two railway tickets count down to the next passenger service from Warminster
 and Salisbury. The little steam train is decorative and travels both ways between services. The modern trains
 appear near the predicted crossing time. Reduced motion follows the device setting.
@@ -52,56 +52,10 @@ for the cream panels, green steel girders and the little brown dog. The view
 has been widened and the deck drawn level to let the trains cross the screen.
 Only the finished illustrations are distributed with this project.
 
-## Stamping a ticket
-
-Choose **We saw it!** when you see a train. Select a service estimated to
-cross up to 90 seconds from now or in the past 20 minutes, where the feed
-lists it. For freight, steam, railtours and unlisted trains, add a sighting
-by hand for any minute in the last hour. Check the time and direction,
-choose a playful nickname and press **Stamp public ticket**. The little
-guard celebrates after the server saves the ticket. The speaker button
-mutes the whistle. The animated steam train and demo services never create
-tickets automatically.
-
-**Anyone can read the book and add a ticket.** Pick a made-up nickname
-of up to 16 letters. There are no passwords, profiles, verified identities,
-free-text notes or location requests. The last nickname and sound preference
-stay in this browser. An HttpOnly cookie lets the same browser undo a stamp
-for up to a year, unless the cookie is cleared. The book stores a digest of
-this random browser key. The public API returns no keys or digests.
-Tickets persist until removed. Anyone using the same browser can undo them.
-
-The counter groups service stamps by the feed’s service reference and
-direction. Manual stamps use the selected minute, direction and train type.
-These totals are approximate. The book rejects repeat stamps for the same
-nickname and journey, ignoring case. The server limits each browser to
-12 stamps per ten minutes and the entire book to 80 in that interval.
-Nicknames use a letter-only check and have no pre-publication moderation.
-
-## How the site fits together
-
-- React and TypeScript render the board, illustrated ticket book and scene
-  picker. SVG draws trains and animal details over WebP paintings. A canvas
-  adds rain, lights, steam and river reflections. The dog and companion
-  stay in the landscape throughout the seasons.
-- The hosted version uses Vinext on a Cloudflare Worker. Its three same-origin
-  endpoints serve crossings, weather and stamps. The first two cache short-lived
-  readings in the running Worker. The book uses a persistent Cloudflare D1
-  database. Each write uses a prepared statement with a unique constraint
-  for the train and nickname. The book reads 12 tickets per page.
-- The server checks a selected service against its timetable. It records
-  the estimated crossing time for listed trains or the observer’s chosen time
-  for manual sightings. Local season follows the UK clock. Nearby sightings
-  can include the current modelled weather. Scene previews never supply data
-  for stamps. There are no freight or steam notification subscriptions.
-- This GitHub edition runs on Next.js with Node's SQLite driver. Its folder
-  contains the same interface, forecast code and stamping logic, with separate
-  data. The hosted site and database are managed separately from this repository.
-
 ## Run the open-source edition
 
 Use Node.js 24 and npm. This repository includes the source, tests, fonts, artwork
-and a standard Next.js entry point. No separate database server or API key is required. The first book request creates a local .wylye.sqlite file. Keep it on a writable, persistent disk outside public/. Set WYLYE_DB to override its path.
+and a standard Next.js entry point. No database or API key is required.
 
 ```sh
 npm install
@@ -117,7 +71,7 @@ Publishing on GitHub does not deploy anything to the hosted site.
 ## How the estimates work
 
 - `lib/rail.ts` filters for direct passenger trains calling at both WMN and SAL.
-  It screens out cancelled services and looks back up to 40 minutes for trains already
+  It screens out cancelled services and looks back 25 minutes for trains already
   travelling between the two stations.
 - The starting estimates are 7 minutes after Warminster and 14 minutes after
   Salisbury. The code scales these intervals when both station times are known.
@@ -132,7 +86,8 @@ Publishing on GitHub does not deploy anything to the hosted site.
   An eligible token may supply the leading class and number of coaches. The exact
   paint scheme is unknown. The drawings show representative liveries.
   Never put tokens in the source, client environment or an issue.
-- Use official railway information when travelling. Never rely on these estimates
+- The board is read-only. It does not log sightings or ask for visitor locations.
+  Use official railway information when travelling. Never rely on these estimates
   to decide when to cross the railway.
 
 ## Files and reuse
