@@ -52,11 +52,35 @@ test("Local calendar boundaries follow UK clock changes",()=>{
     assert.equal(dayKey(end-1),day);
   }
 });
-test("Walk favours daylight, confirmed freight and a buffer either side",()=>{
-  const suggest=ts=>walk(ts,now,now+30*minute,now+160*minute);
-  const row=(n,extra)=>({at:now+n*minute,...extra});
-  assert.equal(suggest([row(31),row(35),row(47,{provisional:true})]),undefined);
-  assert.deepEqual(suggest([row(35),row(45),row(60),row(110),row(130,{cargo:"stone"})]),{start:now+105*minute,end:now+150*minute,count:2,goods:1});
+const day="2026-12-28";
+const at=time=>Date.parse(day+"T"+time+"Z");
+const crossings=(...times)=>times.map(t=>({at:at(t)}));
+test("Use a rolling 15 minutes and take the earliest tie from the example",()=>{
+  const rows=crossings("10:49","10:56","11:18","11:23");
+  assert.deepEqual(walk(rows,now,day),{start:at("10:41"),end:at("10:56"),count:2,goods:0});
+  assert.deepEqual(walk(rows,at("10:50"),day),{start:at("11:08"),end:at("11:23"),count:2,goods:0});
+  assert.equal(walk(crossings("10:56","11:18"),now,day),undefined);
+});
+test("Busiest cluster wins across quarter hours, regardless of train type",()=>{
+  const rows=[...crossings("09:09","09:15"),{at:at("09:16"),provisional:true},
+    {at:at("09:18"),provisional:true},...crossings("11:10","11:14","11:22")];
+  rows[0].cargo="stone";
+  assert.deepEqual(walk(rows,now,day),{start:at("11:07"),end:at("11:22"),count:3,goods:0});
+  assert.deepEqual(walk(rows.slice(0,4),now,day),{start:now,end:at("09:15"),count:2,goods:1});
+});
+test("Stay within the selected 08:00–18:00 day and never start in the past",()=>{
+  const rows=crossings("07:59","08:00","08:15","17:45","18:00","18:01");
+  assert.deepEqual(walk(rows,at("07:00"),day),{start:at("08:00"),end:at("08:15"),count:2,goods:0});
+  assert.deepEqual(walk(rows,now,day),{start:at("17:45"),end:at("18:00"),count:2,goods:0});
+  assert.equal(walk(rows,at("17:45")+1000,day),undefined);
+  assert.equal(walk(crossings("10:00","10:15:01"),now,day),undefined);
+});
+test("Walk respects local summer time even on the Sundays when clocks change",()=>{
+  for(const [date,utc] of [["2027-03-28","07"],["2027-07-01","07"],["2027-10-31","08"]]){
+    const start=Date.parse(date+"T"+utc+":00Z");
+    const rows=[-1,0,15].map(n=>({at:start+n*minute}));
+    assert.deepEqual(walk(rows,now,date),{start,end:start+15*minute,count:2,goods:0});
+  }
 });
 test("Slower goods animation clears the scenery before the ticket changes",()=>{
   for(const reverse of [true,false]){

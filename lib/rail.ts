@@ -204,20 +204,28 @@ export function example(now:number,epoch:number) {
   });
 }
 
-// Leave five minutes either side of crossings within a daylight walk.
-export function walk(rows:{at:number;cargo?:string;provisional?:boolean}[],now:number,sunrise:number,sunset:number){
-  const m=minute,earliest=Math.ceil(Math.max(sunrise,now)/m)*m;
-  const trains=rows.filter(t=>!t.provisional && t.at>=earliest+5*m && t.at<=sunset-5*m);
-  let best,score=0;
-  for(const first of trains){
-    const start=Math.min(Math.floor(first.at/m)*m-5*m,Math.floor(sunset/m)*m-45*m);
-    if(start<earliest)continue;
-    const group=trains.filter(t=>t.at>=start+5*m && t.at<=start+40*m);
-    const goods=group.filter(t=>t.cargo).length;
-    if(group.length>=2 && group.length+goods*1.5>score){
-      best={start,end:start+45*m,count:group.length,goods};
-      score=group.length+goods*1.5;
+// UK clock changes occur before 08:00. Count back from the following
+// midnight so the walk stays at 08:00–18:00 on both clock-change Sundays.
+export function walk(rows:{at:number;cargo?:string;provisional?:boolean}[],now:number,day:string){
+  const nextDay=midnight(plusDays(day,1));
+  const earliest=Math.max(nextDay-16*60*minute,Math.ceil(now/minute)*minute);
+  const closing=nextDay-6*60*minute;
+  const duration=15*minute;
+  const trains=rows.filter(t=>!t.provisional && t.at>=earliest && t.at<=closing)
+    .sort((a,b)=>a.at-b.at);
+  let best,first=0,last=0,goods=0;
+  // Consider every minute, including windows that cross a quarter-hour.
+  // The first maximum wins. Each train contributes exactly one.
+  for(let start=earliest;start+duration<=closing;start+=minute){
+    const end=start+duration;
+    while(last<trains.length && trains[last].at<=end){
+      if(trains[last++].cargo)goods++;
     }
+    while(first<last && trains[first].at<start){
+      if(trains[first++].cargo)goods--;
+    }
+    const count=last-first;
+    if(count>(best?.count??1))best={start,end,count,goods};
   }
   return best;
 }

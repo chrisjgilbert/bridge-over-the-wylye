@@ -2,7 +2,6 @@
 import {memo,useEffect,useState} from "react";
 import {CalendarDays,ChevronDown,Footprints,MoveLeft,MoveRight} from "lucide-react";
 import {dayKey,plusDays,directions,londonTime,shortName,walk,type Board} from "../lib/rail";
-import {daylight} from "../lib/landscape";
 import {GoodsTrain,Railcar} from "./Trains";
 
 const heading=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long"});
@@ -33,8 +32,7 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
     .map(t=>({...t,i}))).sort((a,b)=>a.at-b.at)||[];
   const trains=goods?all.filter(t=>t.cargo):all;
   const noon=Date.parse(day+"T12:00Z");
-  const {sunrise,sunset}=daylight(noon);
-  const slot=walk(all,now,sunrise,sunset);
+  const slot=open&&!goods?walk(all,now,day):undefined;
   const partial=results?.tracks.some(t=>t===null);
   const rolling=day>today&&!future;
   return <details className="timetable" onToggle={ev=>setOpen(ev.currentTarget.open)}>
