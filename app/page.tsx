@@ -1,12 +1,13 @@
 "use client";
-import {useEffect, useState, useMemo} from "react";
-import {Clock3, MapPin, MoveLeft, MoveRight, Radio, TrainFront} from "lucide-react";
+import {useEffect, useState, useMemo,useRef} from "react";
+import {Clock3, MapPin, MoveLeft, MoveRight, Radio, TrainFront, Stamp} from "lucide-react";
 import {directions,example,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
 import {useLandscape} from "../components/useLandscape";
 import {skyLabel} from "../lib/landscape";
 import {ScenePicker} from "../components/ScenePicker";
 import {Scene} from "../components/Scene";
-import {GuardTicket} from "../components/GuardTicket";
+import {TrainBook,type BookHandle} from "../components/TrainBook";
+import {eligible,type Choice} from "../lib/stamps";
 import {Railcar} from "../components/Trains";
 
 function Ornament(){
@@ -28,7 +29,7 @@ function Countdown({train,now}:{train:Crossing;now:number}){
   </div>
 }
 
-function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;loading:boolean}){
+function Ticket({rows,i,now,loading,spot}:{spot:(t:Choice)=>void;rows:Crossing[]|null;i:number;now:number;loading:boolean}){
   const t=rows?.[0];
   const cls=t?.trainClass;
   const arrow=i?<MoveLeft size={23} strokeWidth={2.2}/>:<MoveRight size={23} strokeWidth={2.2}/>;
@@ -46,6 +47,7 @@ function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;l
             <Railcar green={green} reverse={!!i} trainClass={cls} count={t.coaches||2}/>
           </div>
           <p>{description}</p>
+          {eligible(t,now)&&<button className="near-stamp" onClick={()=>spot({...t,side:i})}><Stamp size={19}/>We saw it!</button>}
         </div>:<div className="waiting">
           <h2>{loading?"Checking trains…":rows?"No train listed":"Updates paused"}</h2>
           <p>{loading?"Looking along the line":rows?"No upcoming service in the current feed.":"Waiting for a fresh report"}</p>
@@ -59,6 +61,7 @@ function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;l
 
 export default function Page(){
   const {view,choose}=useLandscape();
+  const log=useRef<BookHandle>(null);
   const [now,setNow]=useState(0);
   const [data,setData]=useState<Board|null>(null);
   const [start,setStart]=useState(0);
@@ -122,13 +125,15 @@ export default function Page(){
         <div className={"status "+(live?"fresh":"")} role="status"><Radio size={17} aria-hidden="true"/>{mode}</div>
       </div>
       <div className="tickets">
-        {tracks.map((rows,i)=><Ticket key={i} i={i} rows={rows} now={now} loading={loading}/>)}
+        {tracks.map((rows,i)=><Ticket key={i} i={i} rows={rows} now={now} loading={loading} spot={t=>log.current?.spot(t)}/>)}
       </div>
       <div className="estimate-note">
         <span>{demo?"Live feed unavailable. These are example journeys.":current?"Bridge times are estimates. Train colours are illustrative.":loading?"Checking departures in both directions…":"Waiting to reconnect to the rail feed."}</span>
         {current&&<span className="source"> {current.providers.join(" + ")} · Updated {londonTime.format(current.checked)}</span>}
       </div>
-      {view && <GuardTicket view={view}/>}
+    </section>
+    <div className="book-area">
+      <TrainBook ref={log} board={current} now={now}/>
       <footer>
         <div className="credits">
           <span>Data © Network Rail and Rail Delivery Group</span>
@@ -137,6 +142,6 @@ export default function Page(){
           <a href="https://github.com/chrisjgilbert/bridge-over-the-wylye">Open source (MIT)</a>
         </div>
       </footer>
-    </section>
+    </div>
   </main>
 }

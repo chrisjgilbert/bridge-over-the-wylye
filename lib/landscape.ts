@@ -105,7 +105,7 @@ export function illustration({season,sky,period}:Setting){
   return season+"-cloud";
 }
 
-// Use the very same visitor and red fabric on the path and on the ticket.
+// Keep the wildlife and red fabric consistent across seasonal paintings.
 // Five of the paintings already include the scarf or neckerchief.
 const visitors = {
   spring: {sprite:"bee", name:"bumblebee"},

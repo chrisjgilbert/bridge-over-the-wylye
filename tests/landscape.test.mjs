@@ -88,7 +88,7 @@ test("All 96 scene combinations round trip, with complete, season-specific art",
   assert.equal(keys.size,96);
   assert.equal(art.size,22);
 });
-test("The little guard has one scarf and a matching visitor in every scene",()=>{
+test("One scarf and a seasonal visitor in every scene",()=>{
   const friends={winter:"robin",spring:"bee",summer:"butterfly",autumn:"hedgehog"};
   const builtIn=new Set(["snow","snow-day","frost","winter","winter-morning"]);
   const assets=new Set(["guard"]);
