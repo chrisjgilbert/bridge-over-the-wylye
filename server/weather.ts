@@ -6,7 +6,6 @@ const backup="https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=51.
 const headers={Accept:"application/json","User-Agent":"BridgeOverTheWylye/1.0 (https://github.com/chrisjgilbert/bridge-over-the-wylye)"};
 let cached:Weather|null=null;
 let nextCheck=0;
-let pending:Promise<void>|undefined;
 let cachedSeries:Parameters<typeof norwegianForecast>[0]|undefined;
 let expires=0;
 
@@ -37,10 +36,8 @@ async function refresh(){
   nextCheck=weather?Math.min(weather.at+3600000,Date.now()+15*60000):Date.now()+5*60000;
 }
 export async function getWeather(){
-  if(Date.now()>=nextCheck){
-    pending??=refresh().finally(()=>{pending=undefined});
-    await pending;
-  }
+  // Share the completed forecast only, never a request-bound fetch.
+  if(Date.now()>=nextCheck)await refresh();
   const weather=cached&&recent(cached.at,Date.now())?cached:null;
   const ttl=weather?Math.max(0,Math.min(600,Math.floor((nextCheck-Date.now())/1000))):60;
   return {weather,ttl};

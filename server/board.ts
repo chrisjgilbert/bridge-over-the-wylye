@@ -79,7 +79,6 @@ async function detailed(now:number,token:string,date?:string):Promise<Board>{
     tracks:directions.map((d,i)=>readPaid(boards[i],d,date?start:now,boards[1-i],end))};
 }
 const dates=new Map<string,Board>();
-const loading=new Map<string,Promise<Board>>();
 async function refresh(now:number,date?:string){
   let board:Board|undefined;
   try{
@@ -88,10 +87,10 @@ async function refresh(now:number,date?:string){
   }catch{console.warn("Detailed timetable unavailable")}
   if(date){
     if(!board)throw new Error("Date unavailable");
-    dates.set(date,board);
+    if(now>(dates.get(date)?.checked??0))dates.set(date,board);
   }else{
     board??=await publicBoard(now);
-    last=board;
+    if(board.providers.length && now>(last?.checked??0))last=board;
   }
   return board;
 }
@@ -100,7 +99,7 @@ export async function getBoard(date?:string){
   for(const [key,b] of dates)if(now-b.checked>=10*minute)dates.delete(key);
   if(date && dates.has(date))return dates.get(date)!;
   if(!date && last && now-last.checked<cacheFor)return last;
-  const key=date||"live";
-  if(!loading.has(key))loading.set(key,refresh(now,date).finally(()=>loading.delete(key)));
-  return loading.get(key)!;
+  // In-flight fetches belong to one Worker request. A disconnected
+  // visitor must never leave another visitor waiting on that request.
+  return refresh(now,date);
 }
