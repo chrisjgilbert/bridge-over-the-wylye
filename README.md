@@ -3,7 +3,7 @@
 [Watch the live board](https://bridgeoverthewylye.com)
 
 A read-only, illustrated train board for Sherrington Viaduct in Wiltshire.
-Two railway tickets count down to the next passenger or reported goods service from Warminster
+Two railway tickets count down to the next passenger or goods service from Warminster
 and Salisbury. The little steam train is decorative and travels both ways between services. The modern trains
 appear near the predicted crossing time. Reduced motion follows the device setting.
 
@@ -70,7 +70,7 @@ Publishing on GitHub does not deploy anything to the hosted site.
 
 ## Train timetable
 
-Expand the timetable below the tickets to see both directions in time order.
+The timetable below the tickets always shows both directions in time order.
 The free board shows upcoming passenger trains within a rolling 24 hours.
 Tomorrow is a partial view. The walk suggestion picks the busiest remaining
 15 minutes between 08:00 and 18:00 UK time. It checks every minute, requires
@@ -89,8 +89,10 @@ The number of wagons, colours and loads in the drawing are illustrative.
 
 With detailed Realtime Trains access, the server matches dated service IDs
 and working times at both stations, including non-stopping passes. The next
-seven days can be browsed. Unconfirmed goods paths are marked planned and
-excluded from the countdown and walk suggestion until an actual report.
+seven days can be browsed. Planned goods trains count down until the estimated
+crossing, with a warning that they may not run. Only reported freight can
+trigger a passing animation or count towards a walk. Confirmed services
+take priority over a planned path in the same minute.
 The timetable shows one row for planned paths with the same direction,
 destination, cargo type and estimated minute. Reported trains stay separate.
 The detailed board reuses results for 200 seconds and stops displaying a
@@ -98,6 +100,15 @@ report after five minutes. Date lookups are cached separately. These caches
 reduce API use, but multiple Worker instances can still share the same quota.
 If detailed access fails, the current board falls back to Trainiac.
 No API key is needed for the basic board.
+
+## Steam specials
+
+The diary is curated in `lib/specials.ts`. Check the linked operator itinerary
+for steam haulage specifically between Salisbury and Westbury. Check again
+near departure and remove cancellations or changes of route or traction.
+Use the UK date of the local leg. Past entries drop out automatically.
+These are possible visits inferred from the route. They never generate
+countdowns, animations or walk recommendations from a tour date alone.
 
 ## How the estimates work
 
@@ -110,8 +121,9 @@ No API key is needed for the basic board.
   work may cause omissions or errors. There is no detector on the bridge.
 - `server/board.ts` requests data from [Trainiac](https://github.com/trainiac-hq/docs)
   with a 45-second server cache. The browser checks about every 50 seconds while
-  the page is visible. A demo timetable appears if the first refresh fails.
-  If an established feed drops, live estimates are withdrawn.
+  the page is visible. A failed check retries after 6, then 15 seconds.
+  A recent report stays visible during retries until its freshness limit.
+  Weather previews never supply train times or substitute example journeys.
 - To try detailed mode with a [Realtime Trains NG](https://api-portal.rtt.io/)
   access token, set the server-only environment variable `RTT_TOKEN` and restart.
   For a refresh token use `RTT_REFRESH_TOKEN` instead.

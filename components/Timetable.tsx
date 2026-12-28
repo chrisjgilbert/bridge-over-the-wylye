@@ -2,12 +2,36 @@
 import {memo,useEffect,useState} from "react";
 import {CalendarDays,ChevronDown,Footprints,MoveLeft,MoveRight} from "lucide-react";
 import {dayKey,plusDays,directions,londonTime,shortName,timetableRows,walk,type Board} from "../lib/rail";
-import {GoodsTrain,Railcar} from "./Trains";
+import {upcomingSpecials} from "../lib/specials";
+import {ChristmasTrain,GoodsTrain,Railcar} from "./Trains";
 
 const heading=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"long",day:"numeric",month:"long"});
 
+const tourDate=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",weekday:"short",day:"numeric",month:"short",year:"numeric"});
+function SteamDiary({today}:{today:string}){
+  const tours=upcomingSpecials(today);
+  if(!tours.length)return null;
+  const date=(day:string)=>tourDate.format(new Date(day+"T12:00Z"));
+  return <details className="diary">
+    <summary>
+      <span className="engraving"><ChristmasTrain compact/></span>
+      <span className="tour-label">Steam specials</span>
+      <span className="tour-date">From {date(tours[0].day)}</span>
+      <ChevronDown size={18} aria-hidden="true"/>
+    </summary>
+    <div className="tour-body">
+      <p>These steam tours may cross the Wylye. Bridge times are still to be confirmed.</p>
+      {tours.map(t=><a key={t.source} href={t.source} target="_blank" rel="noopener noreferrer">
+        <time dateTime={t.day}>{date(t.day)}</time>
+        <span><strong>{t.name}</strong>{t.route}</span>
+        <span>Tour details ↗</span>
+      </a>)}
+    </div>
+  </details>;
+}
+
 export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|null;now:number;loading:boolean}){
-  const [open,setOpen]=useState(false);
+
   const [goods,setGoods]=useState(false);
   const [choice,setChoice]=useState("");
   const [remote,setRemote]=useState<{day:string;data:Board|null}|null>(null);
@@ -16,7 +40,7 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
   const future=day!==today && board?.freight==="detailed";
   const results=future?(remote?.day===day?remote.data:undefined):board;
   useEffect(()=>{
-    if(!future||!open)return;
+    if(!future)return;
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),12000);
     let current=true;
@@ -27,17 +51,18 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
       if(current)setRemote({day,data});
     }).catch(()=>{if(current)setRemote({day,data:null})});
     return ()=>{current=false;clearTimeout(timeout);controller.abort()};
-  },[future,day,open]);
+  },[future,day]);
   const all=results?.tracks.flatMap((track,i)=>timetableRows((track||[]).filter(t=>t.at>=now && dayKey(t.at)===day))
     .map(t=>({...t,i}))).sort((a,b)=>a.at-b.at)||[];
   const trains=goods?all.filter(t=>t.cargo):all;
   const noon=Date.parse(day+"T12:00Z");
-  const slot=open&&!goods?walk(all,now,day):undefined;
+  const slot=!goods?walk(all,now,day):undefined;
   const partial=results?.tracks.some(t=>t===null);
   const rolling=day>today&&!future;
-  return <details className="timetable" onToggle={ev=>setOpen(ev.currentTarget.open)}>
-    <summary><CalendarDays size={20}/> Train timetable <ChevronDown className="fold" size={19}/></summary>
-    {open&&<div className="paper">
+  return <section className="timetable" aria-labelledby="timetable-title">
+    {now>0&&<SteamDiary today={today}/>}
+    <h3 id="timetable-title"><CalendarDays size={20} aria-hidden="true"/> Train timetable</h3>
+    <div className="paper">
       <div className="tt-tools">
         <div role="group" aria-label="Timetable date">
           <button aria-pressed={day===today} onClick={()=>setChoice("")}>Today</button>
@@ -52,7 +77,7 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
           <button aria-pressed={goods} onClick={()=>setGoods(true)}>Goods trains</button>
         </div>
       </div>
-      <h4>{heading.format(noon)}</h4>
+      <h4>{now?heading.format(noon):"Today"}</h4>
       {!goods && slot && !partial && <div className="walk">
         <Footprints aria-hidden="true" size={27}/>
         <div><strong>A good time for a walk</strong>
@@ -80,6 +105,6 @@ export const Timetable=memo(function Timetable({board,now,loading}:{board:Board|
         </li>)}
       </ol>}
       <div className="tt-note">Estimated bridge times in local time · {results?.providers.join(" + ")||"No data"}</div>
-    </div>}
-  </details>
+    </div>
+  </section>
 });

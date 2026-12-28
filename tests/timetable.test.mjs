@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {directions,minute,candidates,recentGoods,readPaid,readPublic,dayKey,midnight,plusDays,walk,timetableRows,boardCacheMs,freshBoard} from "../lib/rail.ts";
+import {nextTicket,retainBoard,directions,minute,candidates,recentGoods,readPaid,readPublic,dayKey,midnight,plusDays,walk,timetableRows,boardCacheMs,freshBoard} from "../lib/rail.ts";
 import {passenger} from "../lib/motion.ts";
 
 const [east,west]=directions;
@@ -108,5 +108,43 @@ test("Slower goods animation clears the scenery before the ticket changes",()=>{
   for(const reverse of [true,false]){
     assert.equal(passenger(9,reverse,2,true).visible,true);
     assert.equal(passenger(-13,reverse,2,true).visible,false);
+  }
+});
+
+import {upcomingSpecials} from "../lib/specials.ts";
+test("Planned freight counts down, then clears without claiming a train crossed",()=>{
+  const plan={id:"plan",at:now+minute,provisional:true,dest:"Eastleigh",cargo:"goods"};
+  const passenger={id:"passenger",at:now+2*minute};
+  assert.equal(nextTicket([plan,passenger],now),plan);
+  assert.equal(nextTicket([plan,passenger],plan.at),passenger);
+  const actual={...plan,provisional:false};
+  assert.equal(nextTicket([actual,passenger],plan.at+1000),actual);
+  assert.equal(nextTicket([actual,passenger],plan.at+13000),passenger);
+  assert.equal(nextTicket([],now),undefined);
+  assert.equal(nextTicket(null,now),null);
+});
+test("Prefer reported trains in a shared minute and show alternative freight destinations once",()=>{
+  const plan={id:"plan",at:now+minute,provisional:true,dest:"Kineton",cargo:"goods"};
+  const other={...plan,id:"another",dest:"Bicester"};
+  const report={...plan,id:"running",at:plan.at+5000,provisional:false};
+  assert.equal(nextTicket([plan,plan,other],now).dest,"Kineton or Bicester");
+  assert.equal(nextTicket([plan,other,report],now),report);
+});
+test("Interrupted refreshes preserve recent times, reject expired reports and recover",()=>{
+  const previous={checked:now,freight:"detailed"};
+  const later={checked:now+2*minute,freight:"detailed"};
+  assert.equal(retainBoard(previous,null,now+4*minute),previous);
+  assert.equal(retainBoard(later,previous,now+3*minute),later);
+  assert.equal(retainBoard(previous,null,now+5*minute),null);
+  assert.equal(retainBoard(null,previous,now+6*minute),null);
+  assert.equal(retainBoard(previous,later,now+2*minute),later);
+});
+test("The steam diary includes the local day, then retires old entries",()=>{
+  const diary=upcomingSpecials("2026-12-28");
+  assert.ok(diary.length>0);
+  for (const trip of diary){
+    assert.ok(trip.source.startsWith("https://"));
+    assert.ok(upcomingSpecials(trip.day).includes(trip));
+    assert.ok(!upcomingSpecials(plusDays(trip.day,1)).includes(trip));
   }
 });

@@ -1,4 +1,4 @@
-import {memo} from "react";
+import {memo,useId} from "react";
 
 function Bogie({x}:{x:number}){
   return <g transform={`translate(${x} 0)`}>
@@ -79,10 +79,11 @@ function RedPair(){
     <g transform="translate(208 0)"><RedCoach/></g>
   </>
 }
-export const ChristmasTrain=memo(function ChristmasTrain(){
-  return <svg className="heritage" viewBox="0 -6 725 72" aria-hidden="true">
+export const ChristmasTrain=memo(function ChristmasTrain({compact=false}:{compact?:boolean}){
+  const enamel=useId();
+  return <svg className="heritage" viewBox={compact?"410 -6 320 72":"0 -6 725 72"} aria-hidden="true">
     <defs>
-      <linearGradient id="enamel" x1="0" x2="0" y1="0" y2="1">
+      <linearGradient id={enamel} x1="0" x2="0" y1="0" y2="1">
         <stop stopColor="#241e32"/><stop offset=".16" stopColor="#4d5963"/><stop offset=".24" stopColor="#3b7767"/><stop offset=".47" stopColor="#19534d"/><stop offset="1" stopColor="#0b1421"/>
       </linearGradient>
     </defs>
@@ -109,7 +110,7 @@ export const ChristmasTrain=memo(function ChristmasTrain(){
     <path d="M673 17V6L668 0V-3H693V0L688 6V17" fill="#17192a"/>
     <path d="M678 6v8" stroke="#949996" strokeWidth="1.3"/>
     <path d="M669 -1h23" stroke="#daa55b" strokeWidth="3"/>
-    <rect x="568" y="15" width="140" height="32" rx="8" fill="url(#enamel)" stroke="#112236" strokeWidth="2"/>
+    <rect x="568" y="15" width="140" height="32" rx="8" fill={`url(#${enamel})`} stroke="#112236" strokeWidth="2"/>
     {[574,586,617,650,674].map(x=><path key={x} d={`M${x} 16v30`} stroke="#f1c588" strokeWidth="2.5"/>)}
     <path d="M578 25H676M580 36h95" stroke="#fcd581" strokeWidth="1" opacity=".73"/>
     <rect x="606" y="29" width="34" height="8" rx="2" fill="#8e332c" stroke="#efc26d"/>

@@ -300,16 +300,16 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
 @keyframes wings{to{transform:perspective(110px) rotateY(58deg)}}
 @keyframes other-wing{to{transform:perspective(110px) rotateY(-58deg)}}
 
-/* Fold-out timetable */
+/* Timetable and steam diary */
 .count{gap:.3em}
 .soon{font:700 4.6cqw/1.05 Fraunces,Georgia,serif}
 .estimate-note{text-align:center;font-size:13px;margin:14px auto;color:#d0dce9}
 .timetable{width:100%;max-width:1040px;margin:0 auto 6px}
-.timetable summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;color:var(--gold);font:400 22px Fraunces,Georgia,serif}
-.timetable summary::-webkit-details-marker{display:none}
-.timetable summary:before,.timetable summary:after{content:"";height:1px;background:linear-gradient(to right,transparent,#dcb77b);flex:1}
-.timetable summary:after{transform:rotate(180deg)}
-.timetable[open] .fold{transform:rotate(180deg)}
+.timetable #timetable-title{margin:0;letter-spacing:normal;text-transform:none;display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;color:var(--gold);font:400 22px Fraunces,Georgia,serif}
+.diary summary::-webkit-details-marker{display:none}
+#timetable-title:before,#timetable-title:after{content:"";height:1px;background:linear-gradient(to right,transparent,#dcb77b);flex:1}
+#timetable-title:after{transform:rotate(180deg)}
+.diary[open] summary>svg{transform:rotate(180deg)}
 .paper{margin:12px auto 20px;background:repeating-linear-gradient(96deg,#ad734207 0 1px,transparent 1px 5px),linear-gradient(102deg,#f6e8cd,#fff8e4 45%,#faeacb);color:var(--ink);padding:clamp(20px,3vw,42px);border-radius:14px;outline:1px solid #bfa172;outline-offset:-7px;color-scheme:light}
 .tt-tools,.tt-tools>div,.tt-tools label,.walk,.from{display:flex;align-items:center}
 .tt-tools{justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -343,7 +343,7 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
 .place{overflow-wrap:anywhere}
 .little{border-bottom:1px solid #787560}
 @media(max-width:740px){
-  .timetable{max-width:530px}.timetable summary{font-size:20px;gap:8px}
+  .timetable{max-width:530px}.timetable #timetable-title{font-size:20px;gap:8px}
   .estimate-note{font-size:12px}.paper{padding:19px 15px}.tt-tools{justify-content:center;gap:4px}
   .tt-tools button,.tt-tools label{font-size:13px;padding-inline:8px;gap:4px}
   .paper h4{margin-top:13px}.walk{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;padding:12px}
@@ -352,4 +352,26 @@ footer{text-align:center;padding:13px 0 16px;font-size:14px;color:#c4d3e1;letter
   .when{grid-row:1/3}.when time{font-size:18px}.running small,.from,.walk p,.tt-info{font-size:13px}
   .little{grid-row:1/3;grid-column:3}.from{grid-column:2;gap:5px;font-size:12px}.from svg{width:16px;height:17px}
   .tt-tools label svg{display:none}
+}
+
+.diary{background:linear-gradient(112deg,#1b4a42,#103b38 65%,#123533);border:1px solid #c6a265;border-radius:12px;box-shadow:inset 0 0 0 4px #103831,inset 0 0 0 5px #ae945b72;color:#fff2d2;margin:20px 0 12px}
+.diary summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:18px;padding:15px 24px;color:var(--gold)}
+.engraving{width:134px;border-bottom:2px solid #c7ac74;filter:drop-shadow(0 2px 1px #0004)}
+.engraving .heritage{overflow:hidden}
+.tour-label{font:700 23px/1.1 Fraunces,Georgia,serif}
+.tour-date{margin-left:auto;font-size:16px;color:#fff6dd}
+.diary summary>svg{flex:none}
+.tour-body{margin:0 24px 10px;font-size:15px}
+.tour-body p{padding:4px 0 14px}
+.tour-body a{display:grid;grid-template-columns:144px 1fr auto;gap:12px;align-items:center;padding:15px 0;border-top:1px dashed #cdb6858c;color:inherit;text-decoration:none}
+.tour-body time{font-weight:700;color:var(--gold)}
+.tour-body strong{display:block;font:700 20px Fraunces,Georgia,serif;margin-bottom:3px}
+.tour-body a span:last-child{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+.tour-body a:hover strong{color:var(--gold)}
+@media(max-width:740px){
+ .diary summary{display:grid;grid-template-columns:minmax(48px,25%) 1fr auto;gap:4px 10px;padding:16px}
+ .tour-label{font-size:20px}.tour-date{margin:0;font-size:14px}
+ .engraving{width:100%;grid-row:1/3}.diary summary>svg{grid-area:1/3/3/4}
+ .tour-body{margin:0 17px 8px;font-size:14px}.tour-body a{grid-template-columns:1fr auto;gap:7px}.tour-body strong{font-size:18px}
+ .tour-body a span:first-of-type{grid-row:2;grid-column:1/-1}
 }

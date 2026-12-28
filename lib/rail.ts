@@ -28,6 +28,11 @@ export const boardCacheMs=(board:Board)=>board.freight==="detailed"?200_000:45_0
 export const freshBoard=(board:Board,now:number)=>
   Math.abs(now-board.checked)<(board.freight==="detailed"?5:3)*minute;
 
+export function retainBoard(previous:Board|null,latest:Board|null,now:number){
+  if(previous&&freshBoard(previous,now)&&(!latest||previous.checked>latest.checked))return previous;
+  return latest&&freshBoard(latest,now)?latest:null;
+}
+
 // Different freight paths can look identical to a visitor. Group only in
 // the timetable, after filtering by date and direction. Keep live IDs intact.
 export function timetableRows(track:Crossing[]){
@@ -101,7 +106,20 @@ export function readPublic(reply:Reply, d:Direction, now:number) {
   return tidy(items,now);
 }
 
-export const hold=(t:Crossing)=>t.cargo?13000:6500;
+export const hold=(t:Crossing)=>t.provisional?0:t.cargo?13000:6500;
+
+// One ticket per direction. A report takes priority over a speculative path
+// in the same display minute. Never announce an unreported train as passing.
+export function nextTicket(track:Crossing[]|null,now:number){
+  if(!track)return null;
+  const first=track.find(t=>t.at+hold(t)>now);
+  if(!first?.provisional)return first;
+  const slot=track.filter(t=>Math.floor(t.at/minute)===Math.floor(first.at/minute)&&t.at+hold(t)>now);
+  const confirmed=slot.find(t=>!t.provisional);
+  if(confirmed)return confirmed;
+  const destinations=[...new Set(slot.map(t=>t.dest))];
+  return destinations.length===1?first:{...first,dest:destinations.join(" or ")};
+}
 const localDate=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/London"});
 export const dayKey=(ts:number)=>localDate.format(ts);
 export const plusDays=(date:string,n:number)=>new Date(Date.parse(date+"T12:00Z")+n*86400000).toISOString().slice(0,10);

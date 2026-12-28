@@ -1,7 +1,7 @@
 "use client";
 import {useEffect, useState, useMemo} from "react";
 import {Clock3, MapPin, MoveLeft, MoveRight, Radio, TrainFront} from "lucide-react";
-import {directions,hold,example,freshBoard,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
+import {directions,nextTicket,freshBoard,retainBoard,londonTime,londonClock,shortName,type Board,type Crossing} from "../lib/rail";
 import {useLandscape} from "../components/useLandscape";
 import {skyLabel} from "../lib/landscape";
 import {ScenePicker} from "../components/ScenePicker";
@@ -17,23 +17,22 @@ function Countdown({train,now}:{train:Crossing;now:number}){
   const minutes=Math.ceil(left/60000);
   const hours=Math.floor(minutes/60);
   return <div className="stub">
-    <span className="caps">{left>0?"At bridge in":"At bridge"}</span>
+    <span className="caps">{train.provisional?"Planned in":left>0?"At bridge in":"At bridge"}</span>
     {left<=0?<strong className="now">Look out!</strong>:left<60000?
       <strong className="soon">Less than<br/>a minute</strong>:
       <div className="count">
         {hours>0&&<div>{hours}<small>{hours===1?"hr":"hrs"}</small></div>}
         {(!hours||minutes%60!==0)&&<div>{minutes%60}<small>min</small></div>}
       </div>}
-    <span className="due"><Clock3 aria-hidden="true" size={15} strokeWidth={2}/> {train.source==="timetable"?"Due":"Est."} {londonTime.format(train.at)}</span>
+    <span className="due"><Clock3 aria-hidden="true" size={15} strokeWidth={2}/> {train.provisional?"":train.source==="timetable"?"Due":"Est."} {londonTime.format(train.at)}</span>
   </div>
 }
 
-function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;loading:boolean}){
-  const t=rows?.[0];
+function Ticket({t,i,now,loading}:{t:Crossing|null|undefined;i:number;now:number;loading:boolean}){
   const cls=t?.trainClass;
   const arrow=i?<MoveLeft size={23} strokeWidth={2.2}/>:<MoveRight size={23} strokeWidth={2.2}/>;
   const type=cls==="158"?"Class 158 Sprinter":cls==="166"?"Class 166 Turbo":cls==="165"?"Class 165 Turbo":cls?"Class "+cls:"Passenger train";
-  const description=t?.cargo?"To "+shortName(t.dest):t?[t.operator,type,t.coaches?t.coaches+(t.coaches===1?" coach":" coaches"):null].filter(Boolean).join("  ·  "):"";
+  const description=t?.cargo?"To "+shortName(t.dest)+(t.provisional?" · May not run":""):t?[t.operator,type,t.coaches?t.coaches+(t.coaches===1?" coach":" coaches"):null].filter(Boolean).join("  ·  "):"";
   const dest=t?.cargo?t.operator:t?shortName(t.dest):"";
   const green=t?.operator==="GWR";
   return <article className={"ticket "+(i?"berry":"pine")} aria-label={"Next train from "+directions[i].label}>
@@ -47,8 +46,8 @@ function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;l
           </div>
           <p>{description}</p>
         </div>:<div className="waiting">
-          <h2>{loading?"Checking trains…":rows?"No train listed":"Updates paused"}</h2>
-          <p>{loading?"Looking along the line":rows?"No upcoming service in the current feed.":"Waiting for a fresh report"}</p>
+          <h2>{loading?"Checking trains…":t===null?"Updates paused":"No train listed"}</h2>
+          <p>{loading?"Looking along the line":t===null?"Waiting for a fresh report":"No upcoming service in the current feed."}</p>
         </div>}
       </div>
       <div className="tear" aria-hidden="true"/>
@@ -57,51 +56,72 @@ function Ticket({rows,i,now,loading}:{rows:Crossing[]|null;i:number;now:number;l
   </article>
 }
 
+// In-memory only. A scene URL change or a restored tab may remount the page.
+// Reuse a valid report while the independent rail poll checks for updates.
+let previous:Board|null=null;
 export default function Page(){
   const {view,choose}=useLandscape();
   const [now,setNow]=useState(0);
   const [data,setData]=useState<Board|null>(null);
-  const [start,setStart]=useState(0);
-  const [everConnected,setEver]=useState(false);
+  const [checking,setChecking]=useState(true);
   useEffect(()=>{
     const clock=()=>setNow(Date.now());
     clock();
     const interval=setInterval(clock,500);
-    let busy=false,closed=false,refreshed=0;
+    let busy=false,closed=false,refreshed=0,failures=0;
+    let poll:number|undefined;
+    if(previous&&freshBoard(previous,Date.now()))setData(previous);
     async function get(){
-      if(document.hidden||busy||Date.now()-refreshed<35000)return;
+      if(closed||document.hidden||busy)return;
+      window.clearTimeout(poll);
       busy=true;refreshed=Date.now();
       let latest:Board|null=null;
       try{
-        const answer=await fetch("/api/crossings",{signal:AbortSignal.timeout(11500)});
+        const answer=await fetch("/api/crossings",{
+          signal:AbortSignal.timeout(11500),cache:failures?"reload":"default"
+        });
         if(answer.ok){
           const json=await answer.json() as Board;
           if(json.tracks?.length===2&&json.providers?.length&&freshBoard(json,Date.now()))latest=json;
         }
-      }catch{/* A marking on the board distinguishes the storybook fallback. */}
+      }catch{/* Keep a recent report during a temporary loss of signal. */}
       busy=false;
       if(closed)return;
-      if(latest){
-        setEver(true);setData(latest);
-      }else{
-        setStart(t=>t||Date.now());
-        setData(null);
+      previous=retainBoard(previous,latest,Date.now());
+      setData(previous);
+      failures=latest?0:failures+1;
+      setChecking(false);
+      poll=window.setTimeout(get,failures===1?6000:failures===2?15000:50000);
+    }
+    function wake(){
+      if(document.hidden)return;
+      clock();
+      if(!previous||!freshBoard(previous,Date.now())||Date.now()-refreshed>35000||failures)void get();
+      else if(!busy){
+        window.clearTimeout(poll);
+        poll=window.setTimeout(get,Math.max(0,50000-(Date.now()-refreshed)));
       }
     }
     void get();
-    const poll=setInterval(get,50000);
-    function wake(){if(!document.hidden){clock();void get()}}
     document.addEventListener("visibilitychange",wake);
-    return ()=>{closed=true;clearInterval(interval);clearInterval(poll);document.removeEventListener("visibilitychange",wake)};
+    window.addEventListener("pageshow",wake);
+    window.addEventListener("online",wake);
+    window.addEventListener("focus",wake);
+    return ()=>{
+      closed=true;clearInterval(interval);window.clearTimeout(poll);
+      document.removeEventListener("visibilitychange",wake);
+      window.removeEventListener("pageshow",wake);
+      window.removeEventListener("online",wake);
+      window.removeEventListener("focus",wake);
+    };
   },[]);
   const current=data&&freshBoard(data,now)?data:null;
-  const demo=!!start&&!current&&!everConnected;
-  const loading=!start&&!current&&!everConnected;
-  const tracks=current?current.tracks.map(list=>list?list.filter(t=>!t.provisional&&t.at+hold(t)>now):null):demo?example(now,start):[null,null];
-  const first=tracks[0]?.[0],second=tracks[1]?.[0];
+  const loading=checking&&!current;
+  const tickets=(current?.tracks??[null,null]).map(track=>nextTicket(track,now));
+  const [first,second]=tickets.map(t=>t?.provisional?undefined:t??undefined);
   const next=useMemo(()=>[first,second],[first?.id,second?.id,first?.at,second?.at,first?.coaches,second?.coaches,first?.trainClass,second?.trainClass,first?.cargo,second?.cargo]);
   const live=next.some(t=>t?.source==="forecast");
-  const mode=demo?"Demo timetable":loading?"Checking times":!current?"Rail feed offline":live?"Live estimates":"Timetable";
+  const mode=loading?"Checking times":!current?"Rail feed offline":live?"Live estimates":"Timetable";
   return <main>
     <section className="hero">
       {view && <Scene next={next} view={view}/>}
@@ -122,10 +142,10 @@ export default function Page(){
         <div className={"status "+(live?"fresh":"")} role="status"><Radio size={17} aria-hidden="true"/>{mode}</div>
       </div>
       <div className="tickets">
-        {tracks.map((rows,i)=><Ticket key={i} i={i} rows={rows} now={now} loading={loading}/>)}
+        {tickets.map((t,i)=><Ticket key={i} i={i} t={t} now={now} loading={loading}/>)}
       </div>
       <div className="estimate-note">
-        <span>{demo?"Live feed unavailable. These are example journeys.":current?"Bridge times are estimates. Train colours are illustrative.":loading?"Checking departures in both directions…":"Waiting to reconnect to the rail feed."}</span>
+        <span>{current?"Bridge times are estimates. Train colours are illustrative.":loading?"Checking departures in both directions…":"Waiting to reconnect to the rail feed."}</span>
         {current&&<span className="source"> {current.providers.join(" + ")} · Updated {londonTime.format(current.checked)}</span>}
       </div>
       <Timetable board={current} now={Math.floor(now/10000)*10000} loading={loading}/>
