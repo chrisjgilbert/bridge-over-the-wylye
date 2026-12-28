@@ -94,7 +94,8 @@ crossing, with a warning that they may not run. Only reported freight can
 trigger a passing animation or count towards a walk. Confirmed services
 take priority over a planned path in the same minute.
 The timetable shows one row for planned paths with the same direction,
-destination and cargo type within two minutes of the earliest path.
+destination and load type within two minutes of the earliest path.
+A generic freight alternative may share an engineering slot. Stone stays separate.
 Reported trains stay separate. Engineering labels require a recognised civil
 engineering schedule between Eastleigh East Yard and Westbury Down T.C. in either direction.
 The yellow rail wagons are illustrative.

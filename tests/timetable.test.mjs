@@ -39,6 +39,8 @@ test("Two-minute groups are anchored to the earliest plan, regardless of origin,
   const later={...plan,id:"b",at:now+2*minute};
   assert.deepEqual(timetableRows([later,plan,{...later,id:"c",at:later.at+1},
     {...later,id:"d",origin:"Salisbury"}]).map(t=>t.id),["a","c"]);
+  const amended={...plan,id:"works",cargo:"engineering"};
+  assert.deepEqual(timetableRows([plan,amended]),[amended]);
   const midnightAt=midnight("2026-12-29");
   assert.equal(timetableRows([{...plan,at:midnightAt-1},{...plan,at:midnightAt}]).length,2);
 });

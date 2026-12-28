@@ -70,7 +70,10 @@ async function localSchedule(now:number,token:string,date?:string){
   for(const [k,c] of schedules)if(c.until<=now)schedules.delete(k);
   if(schedules.has(key))return schedules.get(key)?.times;
   // Station requests have priority, including a live refresh while browsing.
-  if(requests.length+2>(date?8:10))return;
+  // An already warm board will not need another pair within this minute.
+  // This allows a cold visit followed immediately by Tomorrow (4 + 6).
+  const needsLive=!!date && (!last || now+minute>=last.checked+boardCacheMs(last));
+  if(requests.length+2>(needsLive?8:10))return;
   const start=date?midnight(date):now-40*minute;
   try{
     const [upton,wylye]=await Promise.all(["UPTNLOV","WYLYAHB"].map(async code=>

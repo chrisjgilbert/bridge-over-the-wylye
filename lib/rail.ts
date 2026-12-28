@@ -38,9 +38,12 @@ export function retainBoard(previous:Board|null,latest:Board|null,now:number){
 // neighbours cannot swallow a later train. Never combine movement reports.
 export function timetableRows(track:Crossing[]){
   const plans=new Map<string,number>();
-  return [...track].sort((a,b)=>a.at-b.at).filter(t=>{
+  const priority=(t:Crossing)=>t.provisional && t.cargo==="engineering"?1:0;
+  return [...track].sort((a,b)=>a.at-b.at || priority(b)-priority(a)).filter(t=>{
     if(!t.provisional || !t.cargo)return true;
-    const key=[dayKey(t.at),t.cargo,t.dest].join("|");
+    // Amended engineering paths may be marked as generic freight.
+    // A different load (e.g. stone) still has its own row.
+    const key=[dayKey(t.at),t.cargo==="engineering"?"goods":t.cargo,t.dest].join("|");
     const first=plans.get(key);
     if(first!==undefined && t.at-first<=2*minute)return false;
     plans.set(key,t.at);
@@ -136,7 +139,7 @@ const freightCode=(code="")=>/^[4678][A-PR-Z][0-9]{2}$/.test(code);
 // stays unclassified, including unrelated trains with similar headcodes.
 const engineerPaths=new Set([
   "H18444","H19067","H19071","H19074","H19110","H19111","H19113","H19114",
-  "H19128","H19129","H19170","H19171","H19175","H19176"
+  "H19128","H19129","H19134","H19170","H19171","H19175","H19176"
 ]);
 function goods(id:string,at:number,dest:string,origin:string,reported:boolean):Crossing{
   const yards=[origin,dest];
