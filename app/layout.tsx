@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./bridges.css";
 export const viewport:Viewport={themeColor:"#0b213c",width:"device-width",initialScale:1};
 export const metadata:Metadata={
   title:"The Bridge Over the River Wylye",

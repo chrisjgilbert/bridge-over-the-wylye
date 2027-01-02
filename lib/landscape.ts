@@ -36,13 +36,22 @@ export function reportFrom(data:{current?:{weather_code?:number;time?:number;is_
   const at=c.time*1000;
   return recent(at,now)?{sky,at,night:c.is_day===0,provider:"Open-Meteo"}:null;
 }
-// Estimate the two horizon crossings at Sherrington in UTC. The equation of
+// Sunlight and weather use the bridge's coordinates, never the visitor's.
+export const locations={
+  wylye:{latitude:51.1528,longitude:-2.0533,path:"/",place:"Sherrington",region:"Wiltshire",river:"River Wylye"},
+  richmond:{latitude:51.46,longitude:-.3136,path:"/richmond",place:"Richmond",region:"London",river:"River Thames"}
+} as const;
+export type Bridge = keyof typeof locations;
+export function bridgeQuery(bridge:Bridge){
+  return bridge==="wylye"?"":"?bridge="+bridge;
+}
+// Estimate the two horizon crossings in UTC. The equation of
 // time and solar declination follow NOAA's General Solar Position Calculations.
 // https://gml.noaa.gov/grad/solcalc/solareqns.PDF
 const degree=Math.PI/180;
-const latitude=51.1528*degree, longitude=-2.0533;
 const localHour=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/London",hourCycle:"h23",hour:"2-digit"});
-export function daylight(now:number){
+export function daylight(now:number,bridge:Bridge="wylye"){
+  const latitude=locations[bridge].latitude*degree,longitude=locations[bridge].longitude;
   const today=new Date(now);
   const year=today.getUTCFullYear();
   const midnight=Date.UTC(year,today.getUTCMonth(),today.getUTCDate());
@@ -58,8 +67,8 @@ export function daylight(now:number){
   return {sunrise:midnight+(noon-4*arc)*60000,sunset:midnight+(noon+4*arc)*60000};
 }
 
-export function dayPeriod(now:number):Period{
-  const {sunrise,sunset}=daylight(now);
+export function dayPeriod(now:number,bridge:Bridge="wylye"):Period{
+  const {sunrise,sunset}=daylight(now,bridge);
   if(now<sunrise || now>=sunset+25*60000)return "night";
   if(now>=sunset-75*60000)return "evening";
   return Number(localHour.format(now))<12?"morning":"afternoon";
@@ -89,9 +98,9 @@ export function previewScene(value:string|null):Landscape|null {
   return preview({season:season as Season,sky:sky as Sky,period:period as Period});
 }
 
-export function automaticScene(now:number,weather?:Weather|null):Landscape {
+export function automaticScene(now:number,weather?:Weather|null,bridge:Bridge="wylye"):Landscape {
   const info=weather && recent(weather.at,now) && skies.includes(weather.sky) ? weather : null;
-  const period=dayPeriod(now);
+  const period=dayPeriod(now,bridge);
   const day=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/London"}).format(now);
   return {christmasEve:day.endsWith("-12-24"),season:localSeason(now),sky:info?.sky??"clear",period,night:period==="night",preview:false,report:info?.provider??null};
 }
@@ -130,7 +139,7 @@ export function walkDetails(view:Setting){
 type Forecast = {properties?:{timeseries?:{time:string;data?:{
   next_1_hours?:{summary?:{symbol_code?:string}}
 }}[]}};
-export function norwegianForecast(input:Forecast,now:number):Weather|null{
+export function norwegianForecast(input:Forecast,now:number,bridge:Bridge="wylye"):Weather|null{
   const rows=input?.properties?.timeseries;
   if(!Array.isArray(rows))return null;
   const row=rows.find(({time})=>Date.parse(time)<=now && now-Date.parse(time)<3600000);
@@ -144,6 +153,6 @@ export function norwegianForecast(input:Forecast,now:number):Weather|null{
     ["clearsky","fair","partlycloudy"].includes(symbol)?"clear":null;
   if(!sky)return null;
   // Symbols for persistent rain, cloud and fog carry no day/night suffix.
-  const night=code.endsWith("_night") || (!code.includes("_") && dayPeriod(now)==="night");
+  const night=code.endsWith("_night") || (!code.includes("_") && dayPeriod(now,bridge)==="night");
   return {sky,night,at:Date.parse(row.time),provider:"MET Norway"};
 }

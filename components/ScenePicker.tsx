@@ -27,7 +27,7 @@ export const ScenePicker=memo(function ScenePicker({view,choose}:Props){
   }
   return <>
     <button type="button" className="scene-toggle" data-preview={view.preview}
-      aria-haspopup="dialog" aria-label="Explore scenes"
+      aria-haspopup="dialog" aria-label={view.preview?"Preview scenes":"Explore scenes"}
       title={titleCase(view.season)+" · "+weather+" · "+titleCase(view.period)}
       onClick={()=>dialog.current?.showModal()}>
       <Icon aria-hidden="true"/><span>{view.preview?"Preview":"Scenes"}</span><ChevronDown aria-hidden="true"/>

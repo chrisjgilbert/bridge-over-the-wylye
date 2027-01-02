@@ -1,0 +1,87 @@
+/* The selected stop is printed on the cream side of the ticket. */
+.corners{align-items:center;top:clamp(12px,1.7vw,30px)}
+.bridges{
+  display:flex;align-items:stretch;padding:3px;flex-shrink:0;
+  background:#0c2544e8;border:1px solid #ffdea695;border-radius:28px;
+  box-shadow:0 2px 9px #00112d33;text-shadow:none;
+}
+.bridges a{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  text-decoration:none;color:#fff7df;padding:0 14px;min-height:44px;
+  font-size:15px;letter-spacing:0;border-radius:22px;touch-action:manipulation;
+}
+.bridges a[aria-current]{color:#142a42;background:#ffefcb;box-shadow:inset 0 0 0 2px #ffefcb,inset 0 0 0 3px #cdac73}
+.bridges a:focus-visible{outline:3px solid #ffc863;outline-offset:3px}
+.bridges a svg{width:16px;height:16px;color:#994327;stroke-width:2.2}
+@media(hover:hover){.bridges a:not([aria-current]):hover{background:#325376}}
+@media(max-width:1150px){
+  .bridges a{padding-inline:12px;font-size:14px}
+  .corners{top:12px}
+  .hero h1{top:max(71px,11%)}
+}
+@media(max-width:740px){
+  .corners{top:8px}
+  .hero h1{top:70px}
+  .bridges{padding:2px}
+  .bridges a{padding-inline:10px}
+}
+@media(max-width:418px){
+  .bridges a{padding-inline:8px}
+  .bridges a svg{display:none}
+}
+@media(max-width:370px){
+  .corners{inset-inline:2.5%}
+  .bridges a{font-size:13px;padding-inline:7px}
+  .corners .local time{font-size:13px;letter-spacing:0}
+}
+
+/* The Thames painting has a lower horizon and a wide, open waterline.
+   Preserve the dog on the left in narrow, portrait crops. */
+[data-bridge=richmond] .hero{height:clamp(460px,calc(100svh - 318px),47vw);min-height:min(39vw,750px);max-height:900px}
+.thames{background:linear-gradient(#122f58,#6088ac 36%,#142c46)}
+.thames .painting{width:100%;height:100%;inset:auto auto 0 50%}
+.thames .valley{background:#7998b3}
+.thames .thames-track{position:absolute;inset:0;overflow:hidden;isolation:isolate}
+.thames-set.westbound circle:first-of-type{fill:#ca412c}
+.thames-set.westbound circle:last-of-type{fill:#fff7bc}
+.thames-set{position:absolute;top:31.34%;height:11.27%;visibility:hidden;will-change:transform}
+.thames-set:first-child{transition:opacity .48s}
+.thames-set .railcar{height:100%;overflow:hidden}
+.thames-set:last-child{top:29.76%;filter:brightness(.86)}
+.thames-set:nth-child(2){z-index:1}
+.thames .valley img{filter:var(--season-light,brightness(1)) var(--sky-light,brightness(1)) var(--night-light,brightness(1))}
+.thames[data-season=summer] .valley img{--season-light:saturate(1.18) hue-rotate(8deg)}
+.thames[data-season=autumn] .valley img{--season-light:sepia(.22) hue-rotate(-16deg) saturate(1.3)}
+.thames[data-season=winter] .valley img{--season-light:saturate(.78)}
+.thames:is([data-sky=rain],[data-sky=cloud],[data-sky=snow],[data-sky=storm]) .valley img{--sky-light:saturate(.66) contrast(.92) brightness(.92)}
+.thames:is([data-sky=rain],[data-sky=cloud],[data-sky=snow]) .haze:before{content:"";position:absolute;inset:0;background:linear-gradient(#41516cbc,#495e763d 40%,#9ba9b42e)}
+.thames[data-sky=snow] .valley img{--sky-light:saturate(.4) contrast(.75) brightness(1.22)}
+.thames[data-sky=clear][data-period=evening] .haze:after{top:29%;left:77%}
+.thames[data-night=true] .valley img{--night-light:brightness(.38) saturate(.66)}
+.thames[data-night=true] .haze,.thames[data-night=true][data-sky=clear] .haze{background:linear-gradient(#031837e8,#0a2958a8 40%,#051e4457 75%,#0b28548f)}
+.thames[data-night=true] .thames-track{filter:brightness(.86) saturate(1.1)}
+.thames:after{background:linear-gradient(#071e42ba,#0b265770 18%,transparent 32%,transparent 88%,#0a203e 100%)}
+[data-bridge=richmond] h1{top:7.5%}
+[data-bridge=richmond] .title{font-size:min(15.8cqh,7.8vw,140px)}
+[data-bridge=richmond] .tt-tools{justify-content:center}
+[data-bridge=richmond] .tt-tools>div{flex:1;max-width:340px;justify-content:center}
+[data-bridge=richmond] .tt-tools button{flex:1}
+[data-bridge=richmond] .portrait{height:5.2cqw}
+@media(max-width:1150px){
+  [data-bridge=richmond] .hero{height:clamp(472px,52vw,575px)}
+  [data-bridge=richmond] h1{top:65px}
+  [data-bridge=richmond] .title{font-size:min(12cqh,7.4vw)}
+  .thames .painting{height:96%;width:max(100%,164cqh);max-width:113%}
+  .thames:after{background:linear-gradient(#071e42 4%,#0b26577a 19%,transparent 33%,transparent 88%,#0a203e 100%)}
+}
+@media(max-width:740px){
+  [data-bridge=richmond] .hero{height:clamp(328px,calc(65vw + 108px),437px)}
+  [data-bridge=richmond] .title{font-size:min(12vw,14.2cqh)}
+  .thames .painting{width:116%;max-width:none;height:min(76vw,90%);left:50%}
+  .thames:after{background:linear-gradient(#051c3b 1%,#0d2953 9%,#0d295360 31%,transparent 47%,transparent 89%,#0a203e 100%)}
+  .thames .painting{mask-image:linear-gradient(to bottom,transparent,#000 26%)}
+  .thames[data-night=true]{background:linear-gradient(#061832,#102e55)}
+}
+@media(max-width:380px){
+  [data-bridge=richmond] .direction{letter-spacing:.045em}
+}

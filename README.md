@@ -1,21 +1,52 @@
 # The Bridge Over the River Wylye
 
-[Watch the live board](https://bridgeoverthewylye.com)
+[Sherrington · River Wylye](https://bridgeoverthewylye.com) · [Richmond · River Thames](https://bridgeoverthewylye.com/richmond)
 
-A read-only, illustrated train board for Sherrington Viaduct in Wiltshire.
-Two railway tickets count down to the next passenger or goods service from Warminster
+A read-only, illustrated train board for two riverside walks. Choose **Sherrington**
+or **Richmond** above the painting. Each opens its own local weather, live tickets
+and timetable. The routes share no visitor state or stored preferences.
+
+At Sherrington Viaduct in Wiltshire, two railway tickets count down to the next passenger or goods service from Warminster
 and Salisbury. The little steam train is decorative and travels both ways between services. The modern trains
 appear near the predicted crossing time. Reduced motion follows the device setting.
 
 ![A blue tit in the bluebells and a shaggy brown dog on the woodland path under Sherrington Viaduct](public/scenes/spring.webp)
 
+## Richmond Railway Bridge
+
+The Richmond board shows South Western Railway passenger trains from Twickenham
+and Richmond. Each direction uses a separate Trainiac departures query. A stop at
+St Margarets is optional, so faster services appear too. Waterloo trains can
+travel either way. The westbound ticket includes the loop via Kingston or
+Hounslow when listed. The station sequence determines the direction.
+
+We interpolate between the nearest available station times on the
+[Waterloo–Reading line](https://www.railwaycodes.org.uk/elrs/_mileages/r/rdg1.shtm).
+The model places the middle of the bridge approximately 47 chains beyond
+Richmond towards St Margarets. The model carries a delay across the section
+when a forecast is missing. These are estimates without a sensor at the bridge.
+
+The server reuses the latest London board for 30 seconds per Worker, separately
+from Sherrington. The browser refreshes every 31 seconds when visible. A second
+overlapping request fills in later services when the first 100 end before midnight.
+Tomorrow covers only the available part of the next 24 hours. Richmond uses
+none of the paid Realtime Trains allowance. Freight, the steam diary and
+the seven-day calendar remain specific to Sherrington.
+
+The swans, rowing boat and dog share one Thames watercolour. Seasonal light
+and animated weather change with the time of day. Decorative painted trains
+cross between predicted services. Near a crossing the animation follows the
+tickets, including both directions together. The train drawings are illustrative.
+
+![The river and the dog at Richmond Railway Bridge](public/scenes/richmond.webp)
+
 ## On a phone
 
-Add the board to the Home Screen to launch **Wylye Trains** in its own
-window. The manifest opens the local weather view. A connection is required
+Add either board to the Home Screen to launch **Wylye Trains** or **Richmond
+Trains** in its own window. Each manifest opens that bridge in local weather. A connection is required
 for fresh estimates. No offline train data or push subscription is installed.
 
-## The river through the year
+## The Wylye through the year
 
 Open **Scenes** by the clock to choose a season, the weather and the time of
 day. The 22 paintings combine with animated light and weather to make 96
@@ -48,7 +79,7 @@ afternoon at noon in London, and evening runs from 75 minutes before sunset
 to 25 minutes after. The moon, wildlife and colours are artistic details.
 
 The server checks [Open-Meteo](https://open-meteo.com/) for the weather code
-at the viaduct, normally every 15 minutes while the page is in use.
+at each bridge, normally every 15 minutes while the page is in use.
 If unavailable, the current hourly forecast from [MET Norway](https://api.met.no/weatherapi/locationforecast/2.0/documentation) provides the scene. The footer credits the active provider.
 These are [modelled conditions](https://open-meteo.com/en/docs), licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The site maps them to
@@ -157,7 +188,7 @@ countdowns, animations or walk recommendations from a tour date alone.
 
 ## How the estimates work
 
-- `lib/rail.ts` filters for direct passenger trains calling at both WMN and SAL.
+- At Sherrington, `lib/rail.ts` filters for direct passenger trains calling at both WMN and SAL.
   It screens out cancelled services and looks back 25 minutes for trains already
   travelling between the two stations.
 - The starting estimates are 7 minutes after Warminster and 14 minutes after
@@ -185,7 +216,8 @@ countdowns, animations or walk recommendations from a tour date alone.
 `components/Atmosphere.ts` animates the seasons, weather, birds and water.
 `lib/motion.ts` ties wheel rotation, coupling rods, steam and lights to travel along the track.
 `components/Trains.tsx` contains the SVG rolling stock.
-`app/page.tsx` and `app/globals.css` lay out the tickets and countdowns.
+`components/RichmondScene.tsx` and `components/PaintedTrain.tsx` draw the Thames scene.
+`components/BridgeBoard.tsx`, `app/globals.css` and `app/bridges.css` lay out the navigation, tickets and countdowns.
 
 Original project code is released under the [MIT licence](LICENSE). The
 AI-generated landscapes are included for reuse with the project. DM Sans and

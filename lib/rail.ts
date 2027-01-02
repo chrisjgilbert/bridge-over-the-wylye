@@ -1,9 +1,16 @@
-// Directions are always ordered Warminster -> Salisbury, Salisbury -> Warminster.
+// The first ticket always travels to the right in the chosen view.
 export const directions = [
   { label: "Warminster", from: "WMN", to: "SAL", minutes: 7 },
   { label: "Salisbury", from: "SAL", to: "WMN", minutes: 14 }
 ] as const;
 export type Direction = (typeof directions)[number];
+// Looking downstream from the riverside, the Richmond bank is on the right.
+export const richmondDirections = [
+  {label:"Twickenham",from:"TWI",to:"RMD"},
+  {label:"Richmond",from:"RMD",to:"TWI"}
+] as const;
+export const routes={wylye:directions,richmond:richmondDirections};
+type ThamesDirection = (typeof richmondDirections)[number];
 export type Crossing = {
   id: string;
   at: number;
@@ -11,6 +18,7 @@ export type Crossing = {
   operator: string;
   cargo?: "goods" | "stone" | "engineering";
   localTiming?: boolean;
+  approachAt?: number;
   provisional?: boolean;
   asRequired?: boolean;
   coaches?: number;
@@ -94,23 +102,68 @@ function tidy(items:Crossing[],now:number,until=now+1440*minute){
     .sort((a,b)=>a.at-b.at)
     .filter(s=>{if(seen.has(s.id))return false; seen.add(s.id);return true;});
 }
-export function readPublic(reply:Reply, d:Direction, now:number) {
+// RDG1 mileages in chains from Waterloo (80 per mile). The river span
+// starts at 10m22ch, so use about 10m24ch for the middle of the bridge.
+// https://www.railwaycodes.org.uk/elrs/_mileages/r/rdg1.shtm
+const rdg={RMD:9*80+57,bridge:10*80+24,SMG:10*80+66,TWI:11*80+22};
+
+function thamesPass(service:Departure,d:ThamesDirection,stop:number,healthy:boolean){
+  // Reject unrelated routes. Only St Margarets can intervene, and a
+  // non-stopping service must still be counted. Waterloo can be either way.
+  const calls=service.calling_points;
+  if(stop>1 || (stop===1 && calls[0]?.station?.crs!=="SMG"))return;
+  if(stop===1 && !calls[0].time)return;
+  const middle=stop===1 && calls[0].time.estimate?.type!=="cancelled" ? calls[0].time : undefined;
+  const east=d.from==="TWI";
+  const first=east&&middle?middle:service.departs;
+  const last=!east&&middle?middle:calls[stop].time;
+  if(!usable(first)||!usable(last)||last.estimate?.type==="actual")return;
+  const start=Date.parse(first.scheduled),end=Date.parse(last.scheduled);
+  if(!(end>start && end-start<=12*minute))return;
+  const live=(r:Reading)=>healthy && r.estimate?.at ? Date.parse(r.estimate.at) : NaN;
+  const from=live(first),to=live(last),origin=live(service.departs);
+  // If only one side reports a delay, carry it over the short section.
+  // The next station's forecast can lag an actual departure by one update.
+  const delay=Number.isFinite(origin)?origin-Date.parse(service.departs.scheduled):
+    Number.isFinite(to)?to-end:0;
+  const depart=Number.isFinite(from)?from:start+delay;
+  const arrive=Number.isFinite(to)&&to>depart?to:end+(depart-start);
+  const farBank=middle?rdg.SMG:rdg.TWI;
+  const fraction=(rdg.bridge-rdg.RMD)/(farBank-rdg.RMD);
+  const at=depart+(arrive-depart)*(east?1-fraction:fraction);
+  // Preserve the crossing instant for the animation and ticket expiry.
+  // The app still shows only the local clock minute on both boards.
+  return {at:Math.round(at),forecast:[from,to,origin].some(Number.isFinite)};
+}
+
+export function readPublic(reply:Reply, d:Direction|ThamesDirection, now:number) {
   if(reply.type!=="ok"||!Array.isArray(reply.data)||!(Math.abs(now-Date.parse(reply.generated_at))<4*minute))
     throw new Error("No recent timetable");
   const healthy=reply.live_data?.type==="arriving";
   const items:Crossing[]=[];
   for(const service of reply.data){
     if(service.advertised===false||service.service_class!=="passenger"||!usable(service.departs)||service.station?.crs!==d.from)continue;
-    const call=service.calling_points?.find(p=>p.station?.crs===d.to);
+    const stop=service.calling_points?.findIndex(p=>p?.station?.crs===d.to);
+    const call=service.calling_points?.[stop];
     if(!call||!usable(call.time))continue;
     const dep=service.departs, arrival=call.time;
     if(arrival.estimate?.type==="actual")continue;
+    if(!service.train || !service.destination?.name)continue;
     const src=service.train.operator;
+    const pass="minutes" in d
+      ? {at:crossing(d,dep.estimate?.at||dep.scheduled, dep.estimate?.at?arrival.estimate?.at:arrival.scheduled),forecast:healthy&&!!dep.estimate?.at}
+      : thamesPass(service,d,stop,healthy);
+    if(!pass)continue;
+    let dest=service.destination?.name;
+    if(dest==="London Waterloo" && d.from==="RMD"){
+      const via=service.calling_points.find(p=>p?.station?.crs==="KNG"||p?.station?.crs==="HOU");
+      if(via)dest+=via.station.crs==="KNG"?" via Kingston":" via Hounslow";
+    }
     items.push({
       id:(service.train.uid||service.train.headcode||"")+dep.scheduled,
-      dest:service.destination?.name, operator:operator(src?.code,src?.name),
-      at:crossing(d,dep.estimate?.at||dep.scheduled, dep.estimate?.at?arrival.estimate?.at:arrival.scheduled),
-      source:healthy&&dep.estimate?.at?"forecast":"timetable",
+      dest, operator:operator(src?.code,src?.name),
+      ...(d.from==="TWI" || d.from==="RMD"?{approachAt:Date.parse(healthy&&dep.estimate?.at||dep.scheduled)}:{}),
+      at:pass.at, source:pass.forecast?"forecast":"timetable",
       coaches:service.coaches&&service.coaches>0?service.coaches:undefined
     });
   }

@@ -3,7 +3,7 @@ import type {Landscape} from "../lib/landscape";
 
 // The illustrations share a 1983 x 793 drawing space. Keep effects in that space,
 // so small wind-driven details and ripples stay attached to the river on resize.
-export function atmosphere(g:CanvasRenderingContext2D, ducks=false){
+export function atmosphere(g:CanvasRenderingContext2D, ducks=false, thames=false){
   const cycle=(x:number,m:number)=>((x%m)+m)%m;
   const tau=Math.PI*2;
   const drops=Array.from({length:430},()=>({
@@ -11,6 +11,13 @@ export function atmosphere(g:CanvasRenderingContext2D, ducks=false){
     phase:Math.random()*tau
   }));
   const ripples=Array.from({length:82},()=>{
+    if(thames){
+      const x=505+Math.random()*1470;
+      // Exclude the dog, the boat, the swan and the near bank.
+      const top=x>1420&&x<1820?673:555;
+      const bottom=x<940?555+(x-505)*.5:793;
+      return {x,y:top+Math.random()*(bottom-top),p:Math.random()*tau};
+    }
     const water=stream(Math.random());
     return {x:water.x+(Math.random()-.5)*1.48*water.half,y:water.y,p:Math.random()*tau};
   });
@@ -188,11 +195,11 @@ export function atmosphere(g:CanvasRenderingContext2D, ducks=false){
       g.fillRect(x+v*5-4,y,8+5*v,1.6);
     }
     if(!still && !view.night && sky!=="storm" && sky!=="rain" && sky!=="mist") flock(time,view.night);
-    if(sky!=="snow")rushes(view,time);
+    if(!thames && sky!=="snow")rushes(view,time);
     if(sky==="mist")mist(time,view.night);
     if(sky==="rain"||sky==="storm"){
       rain(time,sky==="storm");
-      if(!still)drips(time);
+      if(!thames && !still)drips(time);
     }
     if(sky==="snow"){
       for(const {x,y,r,phase} of drops){
@@ -204,7 +211,7 @@ export function atmosphere(g:CanvasRenderingContext2D, ducks=false){
     }
     if((sky==="clear"||sky==="cloud")&&!still){
       if(season==="spring"||season==="autumn")drift(view,time);
-      if(!view.night && view.period!=="evening" && sky==="clear" && (season==="spring"||season==="summer"))brimstone(time);
+      if(!thames && !view.night && view.period!=="evening" && sky==="clear" && (season==="spring"||season==="summer"))brimstone(time);
       if(season==="summer" && (view.night||view.period==="evening")){
         for(const {x,y,r,phase} of drops.slice(0,34)){
           const px=x+Math.cos(time*.67+phase)*32, py=526+y*.29+Math.sin(time*1.83+phase)*12;

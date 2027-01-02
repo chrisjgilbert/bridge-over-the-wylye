@@ -7,6 +7,10 @@ illustrations and recognise a favourite train before they can read.
 ## The painting and the paper
 
 Keep the woodland panorama, bridge, river and dog as the opening scene.
+Use two always-visible place links. The cream stop marks the selected bridge.
+At Richmond, show the dog on the Thames bank and fit the train between
+the title and the top of the green arches. The left ticket travels towards
+Richmond, the right one towards Twickenham.
 Use the existing illustrated landscape and seasonal light. The train board
 below it feels like a pair of printed railway tickets and a paper timetable.
 Let the painting carry the story. Keep controls quiet and easy to reach.

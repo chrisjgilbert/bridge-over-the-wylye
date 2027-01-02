@@ -1,6 +1,5 @@
-
 import {candidates, recentGoods, dayKey, midnight, plusDays, passTimes, type LocalTimes, type RttReply} from "../lib/rail";
-import {boardCacheMs, directions, londonTime, minute, readPaid, readPublic, type Board, type Direction} from "../lib/rail";
+import {boardCacheMs, directions, richmondDirections, londonTime, minute, hold, readPaid, readPublic, type Board, type Direction} from "../lib/rail";
 
 import {RailQuota} from "./quota";
 
@@ -35,6 +34,59 @@ async function movements(d:Direction,now:number){
   }));
   return rows.filter(t=>t!==undefined);
 }
+// Keep London's more frequent updates entirely outside the paid timetable
+// path and its caches. A partial outage must not hide the other direction.
+let london:Board|undefined;
+export const richmondCacheMs=30000;
+export async function getRichmondBoard():Promise<Board>{
+  const now=Date.now();
+  if(london && now-london.checked<richmondCacheMs)return london;
+  const early=now-10*minute;
+  const today=dayKey(now);
+  const tracks=await Promise.all(richmondDirections.map(async (d,i)=>{
+    async function page(from_time:string){
+      const url=new URL("https://api.traini.ac/v1/departures/"+d.from);
+      url.search=new URLSearchParams({calling_at:d.to,from_time,limit:"100"}).toString();
+      const reply=await query(url) as Parameters<typeof readPublic>[0];
+      return {rows:readPublic(reply,d,now),full:reply.data.length>=100};
+    }
+    try{
+      const start=dayKey(early)===today?londonTime.format(early):"00:00";
+      const {rows,full}=await page(start);
+      const last=rows.at(-1);
+      // A busy day can exceed the provider's per-board limit. Overlap the
+      // requests to avoid missing two trains sharing the same departure time.
+      if(full && last && dayKey(last.at)===today){
+        const cursor=londonTime.format(last.at-15*minute);
+        if(cursor>start){
+          try{
+            const extra=await page(cursor);
+            const ids=new Set(rows.map(row=>row.id));
+            rows.push(...extra.rows.filter(row=>!ids.has(row.id)));
+          }catch{console.warn("Later Richmond services unavailable from "+d.from)}
+        }
+      }
+      // From-time is a clock without a date. At midnight finish the
+      // journeys we just saw leave the station before the day changed.
+      if(dayKey(early)!==today && london && now-london.checked<3*minute){
+        const cutoff=midnight(today);
+        for(const train of london.tracks[i]||[]){
+          if(train.at>=now-hold(train) && train.at<cutoff+6*minute &&
+            (train.approachAt??Infinity)<cutoff && !rows.some(r=>r.id===train.id))rows.push(train);
+        }
+      }
+      return rows.sort((a,b)=>a.at-b.at);
+    }catch{
+      console.warn("Richmond departures unavailable from "+d.from);
+      return null;
+    }
+  }));
+  if(tracks.every(t=>t===null))throw new Error("Richmond board unavailable");
+  const board={checked:now,providers:["Trainiac"],tracks};
+  if(now>(london?.checked??0))london=board;
+  return board;
+}
+
 async function publicBoard(now:number):Promise<Board>{
   const early=now-25*minute;
   const results=await Promise.all(directions.map(async d=>{

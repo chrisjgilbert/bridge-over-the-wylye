@@ -1,0 +1,24 @@
+{
+  "id": "/richmond",
+  "start_url": "/richmond",
+  "scope": "/",
+  "name": "The Bridge Over the River Thames",
+  "short_name": "Richmond Trains",
+  "description": "Train times at Richmond Railway Bridge in London.",
+  "display": "standalone",
+  "background_color": "#071a36",
+  "theme_color": "#0b213c",
+  "icons": [
+    {
+      "src": "/wylye-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/wylye-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
